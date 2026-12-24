@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مدار ذهن</title>
-<meta name="claude:search" content="تمرین تمرکز، دقت و تندخوانی با اعداد چرخان روی مدارها و عددهای گذرا. چهار سطح قفل‌دار، تایمر قابل تنظیم و نمودار پیشرفت.">
+<meta name="claude:search" content="تمرین تمرکز، دقت و تندخوانی: اعداد چرخان روی مدارها، رنگ و واژه، عدد گذرا، شکار واژه، خانه‌های روشن، حساب ذهنی و تمرین‌های دیگر. چهار سطح قفل‌دار، تایمر قابل تنظیم و نمودار پیشرفت.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
@@ -24,7 +24,10 @@ button{cursor:pointer}
 select,.row input{width:100%;display:block}
 #stats{display:flex;justify-content:space-between;font-weight:800}
 #board{position:relative;width:min(100%,75vh);aspect-ratio:1;margin:6px auto;background:var(--card);border-radius:50%;direction:ltr}
-.ring{position:absolute;border:1.5px dashed var(--teal);opacity:.45;border-radius:50%}
+.ring{position:absolute;border:1.5px dashed var(--teal);opacity:.45;border-radius:50%;pointer-events:none}
+#board.sq{border-radius:14px}
+.gr{position:absolute;inset:8px;display:grid;gap:5px;direction:rtl}.gr button{padding:0;min-width:0}.gr .ok{background:var(--teal);color:var(--card)}.gr .no{background:var(--bad);color:#fff}
+#word{font-size:clamp(34px,11vw,60px);font-weight:800}.ch{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:0 24px}
 .n{position:absolute;width:9.4%;height:9.4%;transform:translate(-50%,-50%);border-radius:50%;padding:0;display:grid;place-items:center;font-weight:800;font-size:clamp(13px,4vw,20px);touch-action:manipulation}
 .n.ok{background:var(--teal);color:var(--card);opacity:.35}
 .n.no{background:var(--bad);color:#fff}
@@ -37,6 +40,7 @@ select,.row input{width:100%;display:block}
 details{background:var(--card);border-radius:12px;padding:8px 14px;margin:8px 0}
 summary{font-weight:800;cursor:pointer}
 svg.chart{width:100%;height:90px}
+.pr{font-size:clamp(18px,5.5vw,28px);font-weight:800;text-align:center;padding:0 16px}
 </style>
 </head>
 <body>
@@ -46,7 +50,7 @@ svg.chart{width:100%;height:90px}
 <h1>مدار ذهن</h1><button id="inst">نصب</button>
 </header>
 <div class="row">
-<label>نوع تمرین<select id="cat"><option value="orbit">تمرکز و دقت</option><option value="flash">تندخوانی</option></select></label>
+<label>نوع تمرین<select id="cat"><option value="focus">تمرکز و دقت</option><option value="read">تندخوانی</option><option value="mem">حافظه</option><option value="math">محاسبهٔ ذهنی</option><option value="logic">منطق</option><option value="vis">ادراک دیداری</option></select></label>
 <label>تمرین<select id="ex"></select></label>
 </div>
 <div class="row">
@@ -56,47 +60,74 @@ svg.chart{width:100%;height:90px}
 <div id="stats"><span id="s1"></span><span id="s2"></span></div>
 <div id="board"><div id="rings"></div><div id="center"></div></div>
 <div id="msg" aria-live="polite"></div>
-<details><summary>پیشرفت آموزش</summary><div id="prog"></div></details>
+<details><summary>تحلیل و برنامهٔ من</summary><div id="coach"></div></details>
+<details><summary>پیشرفت این تمرین</summary><div id="prog"></div></details>
 <details><summary>هدف و آموزش</summary><div id="help"></div></details>
 </main>
 <script>
 const $=i=>document.getElementById(i), fa=n=>Number(n).toLocaleString('fa-IR',{useGrouping:false});
 const names=['ابتدایی','متوسط','پیشرفته','حرفه‌ای'];
 const EX={
-orbit:{name:'مدار اعداد',label:'زمان (ثانیه)',min:20,max:300,
+orbit:{cat:'focus',name:'مدار اعداد',label:'زمان (ثانیه)',min:20,max:300,
  levels:[{rings:[4,6],r:[24,42],t:90,v:8,alt:0,rev:0},{rings:[4,5,7],r:[18,31,44],t:100,v:12,alt:1,rev:0},{rings:[5,7,10],r:[18,31,44],t:120,v:16,alt:1,rev:8},{rings:[4,6,8,10],r:[12.5,23.5,34.5,45.5],t:140,v:20,alt:1,rev:5}],
  help:'<p><b>هدف:</b> تقویت توجه انتخابی، سرعت جست‌وجوی چشمی و دید محیطی.</p><p><b>روش:</b> «شروع» را بزنید و عددها را از ۱ به ترتیب پیدا و لمس کنید. نگاه را تا حد ممکن نزدیک مرکز نگه دارید.</p><p><b>قبولی:</b> همهٔ عددها را پیش از تمام شدن زمان پیدا کنید، با زمانی که از زمان استاندارد سطح بیشتر نباشد.</p>'},
-flash:{name:'عدد گذرا',label:'مدت نمایش (هزارم ثانیه)',min:150,max:2000,
+flash:{cat:'read',name:'عدد گذرا',label:'مدت نمایش (هزارم ثانیه)',min:150,max:2000,
  levels:[{d:3,t:1000},{d:4,t:800},{d:5,t:600},{d:7,t:500}],
- help:'<p><b>هدف:</b> بالا بردن سرعت دریافت دیداری و گسترهٔ دید، که از پایه‌های تندخوانی است.</p><p><b>روش:</b> عدد لحظه‌ای نمایش داده می‌شود. آن را یک‌جا ببینید (رقم‌به‌رقم نخوانید) و سپس بنویسید.</p><p><b>قبولی:</b> دست‌کم ۷ پاسخ درست از ۱۰، با مدت نمایشی که از مقدار استاندارد سطح بیشتر نباشد.</p>'}};
-let data={un:{orbit:0,flash:0},log:[]};
+ help:'<p><b>هدف:</b> بالا بردن سرعت دریافت دیداری و گسترهٔ دید، که از پایه‌های تندخوانی است.</p><p><b>روش:</b> عدد لحظه‌ای نمایش داده می‌شود. آن را یک‌جا ببینید (رقم‌به‌رقم نخوانید) و سپس بنویسید.</p><p><b>قبولی:</b> دست‌کم ۷ پاسخ درست از ۱۰، با مدت نمایشی که از مقدار استاندارد سطح بیشتر نباشد.</p>'},
+stroop:{cat:'focus',name:'رنگ و واژه',label:'زمان (ثانیه)',min:20,max:300,
+ levels:[{c:3,n:15,t:60},{c:4,n:20,t:60},{c:5,n:25,t:60},{c:6,n:30,t:60}],
+ help:'<p><b>هدف:</b> مهار حواس‌پرتی و تقویت توجه انتخابی.</p><p><b>روش:</b> نام یک رنگ با رنگی دیگر نوشته می‌شود. <b>رنگِ نوشته</b> را انتخاب کنید، نه خودِ واژه را.</p><p><b>قبولی:</b> رسیدن به تعداد پاسخ درستِ هدف در زمان استاندارد، با دقت دست‌کم ۸۵٪.</p>'},
+hunt:{cat:'read',name:'شکار واژه',label:'زمان (ثانیه)',min:15,max:300,
+ levels:[{cells:20,n:5,cols:4,t:45},{cells:30,n:7,cols:5,t:50},{cells:42,n:9,cols:6,t:55},{cells:54,n:11,cols:6,t:60}],
+ help:'<p><b>هدف:</b> تشخیص سریع شکل واژه‌ها و جست‌وجوی دقیق در متن.</p><p><b>روش:</b> واژهٔ هدف بالای صفحه نوشته شده است. همهٔ تکرارهای آن را میان واژه‌های مشابه لمس کنید.</p><p><b>قبولی:</b> یافتن همهٔ موارد در زمان استاندارد با حداکثر ۳ خطا.</p>'},
+memory:{cat:'mem',name:'خانه‌های روشن',label:'مدت نمایش (هزارم ثانیه)',min:300,max:5000,
+ levels:[{cols:3,n:3,t:1500},{cols:4,n:5,t:1500},{cols:5,n:6,t:1300},{cols:6,n:8,t:1200}],
+ help:'<p><b>هدف:</b> تقویت حافظهٔ دیداری–فضایی و دقت.</p><p><b>روش:</b> جای خانه‌های روشن را به خاطر بسپارید و پس از خاموش شدن، همان‌ها را لمس کنید.</p><p><b>قبولی:</b> دست‌کم ۷ دور درست از ۱۰، با مدت نمایشی که از مقدار استاندارد سطح بیشتر نباشد.</p>'},
+calc:{cat:'math',name:'حساب برق‌آسا',label:'زمان (ثانیه)',min:20,max:300,
+ levels:[{n:12,t:60},{n:15,t:60},{n:18,t:75},{n:20,t:90}],
+ help:'<p><b>هدف:</b> افزایش سرعت پردازش ذهنی و تمرکز زیر فشار زمان.</p><p><b>روش:</b> حاصل هر عبارت را از میان چهار گزینه انتخاب کنید.</p><p><b>قبولی:</b> رسیدن به تعداد پاسخ درستِ هدف در زمان استاندارد، با دقت دست‌کم ۸۵٪.</p>'},
+odd:{cat:'focus',name:'یکی متفاوت',label:'زمان (ثانیه)',min:20,max:300,
+ levels:[{cells:16,cols:4,n:10,t:60},{cells:25,cols:5,n:12,t:60},{cells:24,cols:4,n:12,t:75},{cells:30,cols:5,n:15,t:90}],
+ help:'<p><b>هدف:</b> تقویت دقت در جزئیات.</p><p><b>روش:</b> در هر صفحه تنها موردِ متفاوت را لمس کنید.</p><p><b>قبولی:</b> رسیدن به تعداد هدف در زمان استاندارد، با دقت دست‌کم ۸۵٪.</p>'},
+word:{cat:'read',name:'واژهٔ گذرا',label:'مدت نمایش (هزارم ثانیه)',min:150,max:3000,
+ levels:[{w:1,t:900},{w:1,t:600},{w:2,t:700},{w:3,t:800}],
+ help:'<p><b>هدف:</b> دیدن یک‌جای واژه‌ها و گروه‌واژه‌ها.</p><p><b>روش:</b> نوشتهٔ لحظه‌ای را ببینید و آن را از میان چهار گزینه انتخاب کنید.</p><p><b>قبولی:</b> دست‌کم ۷ دور درست از ۱۰، بدون طولانی‌تر کردن مدت نمایش.</p>'},
+order:{cat:'mem',name:'ترتیب خانه‌ها',label:'مدت نمایش (هزارم ثانیه)',min:250,max:2000,
+ levels:[{cols:3,n:3,t:800},{cols:3,n:4,t:700},{cols:4,n:5,t:600},{cols:4,n:6,t:500}],
+ help:'<p><b>هدف:</b> تقویت حافظهٔ ترتیبی.</p><p><b>روش:</b> خانه‌ها یکی‌یکی روشن می‌شوند؛ به همان ترتیب لمسشان کنید. عدد بالا مدت روشن ماندن هر خانه است.</p><p><b>قبولی:</b> دست‌کم ۷ دور درست از ۱۰، بدون طولانی‌تر کردن مدت نمایش.</p>'},
+compare:{cat:'math',name:'کدام بزرگ‌تر؟',label:'زمان (ثانیه)',min:20,max:300,
+ levels:[{n:10,t:60},{n:12,t:60},{n:15,t:75},{n:18,t:90}],
+ help:'<p><b>هدف:</b> تخمین و مقایسهٔ سریع ذهنی.</p><p><b>روش:</b> دو عبارت را مقایسه کنید و اولی، برابر یا دومی را بزنید.</p><p><b>قبولی:</b> رسیدن به تعداد هدف در زمان استاندارد، با دقت دست‌کم ۸۵٪.</p>'}};
+let data={un:{},log:[]};
 try{data=JSON.parse(localStorage.getItem('madar'))||data}catch(e){}
+data.un={orbit:0,flash:0,stroop:0,hunt:0,memory:0,calc:0,odd:0,word:0,order:0,compare:0,...data.un};
+data.done={...data.done};
 const save=()=>{try{localStorage.setItem('madar',JSON.stringify(data))}catch(e){}};
 let key='orbit',run=0,raf,tmo,dots=[];
 const L=()=>EX[key].levels[+$('lv').value];
 function stop(){run++;cancelAnimationFrame(raf);clearTimeout(tmo)}
 function setup(level){
- stop();key=$('cat').value;const E=EX[key];
- $('ex').innerHTML='<option>'+E.name+'</option>';
+ stop();key=$('ex').value;const E=EX[key];
  const top=data.un[key];
  $('lv').innerHTML=names.slice(0,top+1).map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('');
  $('lv').value=level??top;
  $('tl').textContent=E.label;Object.assign($('time'),{min:E.min,max:E.max,value:L().t});
- $('help').innerHTML=E.help;$('msg').textContent='';idle();progress();
+ lockCats();$('help').innerHTML=E.help;const A=adapt(key,+$('lv').value);$('time').value=A.v;$('tl').textContent=E.label+A.note;coach();$('msg').textContent='';idle();progress();
 }
 function idle(){
- $('rings').innerHTML='';$('s1').textContent='';$('s2').textContent='';
+ $('board').classList.remove('sq');$('rings').innerHTML='';$('s1').textContent='';$('s2').textContent='';
  $('center').innerHTML='<button class="go">شروع</button>';
  $('center').firstChild.onclick=start;
 }
 function start(){
  stop();const E=EX[key];
  const t=Math.min(E.max,Math.max(E.min,+$('time').value||L().t));$('time').value=t;$('msg').textContent='';
- key==='orbit'?orbit(t):flash(t);
+ EX[key].run?EX[key].run(t):({orbit,flash,stroop,hunt,memory,calc,odd,word,order,compare})[key](t);
 }
 function finish(score,total,value,pass,text){
  const i=+$('lv').value;
- data.log.push({k:key,l:i,s:Math.round(score/total*100),v:value,d:Date.now()});data.log=data.log.slice(-300);
+ data.log.push({k:key,l:i,s:Math.round(score/total*100),v:value,t:+$('time').value,d:Date.now()});data.log=data.log.slice(-2000);
+ if(pass&&i===3)data.done[key]=true;
  const open=pass&&i===data.un[key]&&i<3;if(open)data.un[key]++;
  save();setup(i);
  $('msg').textContent=text+(open?' سطح بعدی باز شد؛ از فهرست «سطح» انتخابش کنید.':'');
@@ -158,21 +189,340 @@ function flash(ms){
  }
  round();
 }
+function countdown(limit,end){
+ const me=run,t0=performance.now();
+ (function step(){
+  if(me!==run)return;
+  const used=(performance.now()-t0)/1000;$('s2').textContent='زمان: '+fa(Math.max(0,Math.ceil(limit-used)));
+  if(used>=limit)return end(limit);
+  raf=requestAnimationFrame(step);
+ })();
+ return()=>Math.min(limit,(performance.now()-t0)/1000);
+}
+function stroop(limit){
+ const c=L(),C=[['قرمز','#d33a2c'],['آبی','#2463d1'],['سبز','#23883d'],['نارنجی','#e07b00'],['بنفش','#8a3fc4'],['صورتی','#e0488f']].slice(0,c.c);
+ let ok=0,all=0,ink;
+ $('center').innerHTML='<div id="word"></div><div class="ch">'+C.map((x,i)=>`<button data-i="${i}">${x[0]}</button>`).join('')+'</div>';
+ const end=u=>finish(ok,c.n,Math.round(u),ok>=c.n&&ok/all>=.85&&limit<=c.t,fa(ok)+' پاسخ درست از هدف '+fa(c.n)+'؛ خطا: '+fa(all-ok)+'.');
+ const used=countdown(limit,end);
+ function ask(){
+  ink=Math.random()*c.c|0;const w=(ink+1+(Math.random()*(c.c-1)|0))%c.c;
+  $('word').textContent=C[w][0];$('word').style.color=C[ink][1];$('s1').textContent='درست: '+fa(ok)+' از '+fa(c.n);
+ }
+ $('center').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  all++;const good=+b.dataset.i===ink;if(good)ok++;$('msg').textContent=good?'درست':'نادرست';
+  ok>=c.n?end(used()):ask();
+ });
+ ask();
+}
+function hunt(limit){
+ const c=L(),sets=[['مدار','مداد','مراد','مدال','مادر'],['باران','یاران','بازار','باربر','بادام'],['خانه','شانه','دانه','لانه','خامه'],['کتاب','کباب','کتان','کلاب','حباب']];
+ const [target,...other]=sets[Math.random()*sets.length|0];
+ const w=[...Array(c.cells)].map((_,i)=>i<c.n?target:other[Math.random()*other.length|0]);
+ for(let i=w.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[w[i],w[j]]=[w[j],w[i]]}
+ let found=0,miss=0;
+ $('center').innerHTML='';$('board').classList.add('sq');
+ $('rings').innerHTML=`<div class="gr" style="grid-template-columns:repeat(${c.cols},1fr)">${w.map(x=>`<button>${x}</button>`).join('')}</div>`;
+ const show=()=>$('s1').textContent='«'+target+'»: '+fa(found)+' از '+fa(c.n);
+ const end=u=>finish(Math.max(0,found-Math.max(0,miss-3)),c.n,Math.round(u),found===c.n&&miss<=3&&limit<=c.t,fa(found)+' مورد از '+fa(c.n)+'؛ خطا: '+fa(miss)+'.');
+ const used=countdown(limit,end);show();
+ $('rings').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  if(b.className)return;
+  if(b.textContent===target){b.className='ok';found++;show();if(found===c.n)end(used())}
+  else{miss++;b.className='no';setTimeout(()=>b.className='',400)}
+ });
+}
+function memory(ms){
+ const c=L(),me=run;let q=0,ok=0;
+ $('center').innerHTML='';$('board').classList.add('sq');
+ function round(){
+  if(me!==run)return;
+  if(q===10)return finish(ok,10,ms,ok>=7&&ms<=c.t,fa(ok)+' دور درست از ۱۰.');
+  $('s1').textContent='دور '+fa(q+1)+' از ۱۰';$('s2').textContent='درست: '+fa(ok);
+  const total=c.cols*c.cols,set=new Set;while(set.size<c.n)set.add(Math.random()*total|0);
+  $('rings').innerHTML=`<div class="gr" style="grid-template-columns:repeat(${c.cols},1fr);grid-template-rows:repeat(${c.cols},1fr)">${'<button></button>'.repeat(total)}</div>`;
+  const b=[...$('rings').querySelectorAll('button')];let open=false,hit=0;
+  b.forEach((x,i)=>x.onclick=()=>{
+   if(!open||x.className)return;
+   if(set.has(i)){x.className='ok';if(++hit<c.n)return;ok++;$('msg').textContent='درست'}
+   else{x.className='no';set.forEach(j=>b[j].className='ok');$('msg').textContent='نادرست'}
+   open=false;q++;tmo=setTimeout(round,900);
+  });
+  tmo=setTimeout(()=>{set.forEach(j=>b[j].className='ok');
+   tmo=setTimeout(()=>{set.forEach(j=>b[j].className='');open=true},ms)},500);
+ }
+ round();
+}
+function calc(limit){
+ const c=L(),lv=+$('lv').value,rnd=(a,b)=>a+(Math.random()*(b-a+1)|0);
+ let ok=0,all=0,ans;
+ $('center').innerHTML='<div id="word" dir="ltr"></div><div class="ch" dir="ltr"></div>';
+ const end=u=>finish(ok,c.n,Math.round(u),ok>=c.n&&ok/all>=.85&&limit<=c.t,fa(ok)+' پاسخ درست از هدف '+fa(c.n)+'؛ خطا: '+fa(all-ok)+'.');
+ const used=countdown(limit,end);
+ function ask(){
+  let a=rnd(2,9),b=rnd(2,9),text;
+  if(lv===0){ans=a+b;text=fa(a)+' + '+fa(b)}
+  else if(lv===1){a=rnd(20,60);b=rnd(3,19);const m=Math.random()<.5;ans=m?a-b:a+b;text=fa(a)+(m?' − ':' + ')+fa(b)}
+  else if(lv===2){ans=a*b;text=fa(a)+' × '+fa(b)}
+  else{const d=rnd(3,20);ans=a*b-d;text=fa(a)+' × '+fa(b)+' − '+fa(d)}
+  const opts=new Set([ans]);while(opts.size<4)opts.add(ans+(Math.random()<.5?-1:1)*[1,2,10,3][Math.random()*4|0]);
+  $('word').textContent=text;$('s1').textContent='درست: '+fa(ok)+' از '+fa(c.n);
+  const box=$('center').querySelector('.ch');
+  box.innerHTML=[...opts].sort(()=>Math.random()-.5).map(v=>`<button class="go" data-v="${v}">${v.toLocaleString('fa-IR')}</button>`).join('');
+  box.querySelectorAll('button').forEach(x=>x.onclick=()=>{
+   all++;const good=+x.dataset.v===ans;if(good)ok++;$('msg').textContent=good?'درست':'نادرست';
+   ok>=c.n?end(used()):ask();
+  });
+ }
+ ask();
+}
+function lockCats(){
+ let open=true;
+ [...$('cat').options].forEach(o=>{
+  o.dataset.n=o.dataset.n||o.text;o.disabled=!open;o.text=(open?'':'🔒 ')+o.dataset.n;
+  open=open&&Object.keys(EX).filter(k=>EX[k].cat===o.value).every(k=>data.done[k]);
+ });
+}
+function odd(limit){
+ const c=L(),p=[['۶','۹'],['۲','۳'],['مداد','مدار'],['کتاب','کباب']][+$('lv').value];
+ let ok=0,miss=0;$('center').innerHTML='';$('board').classList.add('sq');
+ const end=u=>finish(ok,c.n,Math.round(u),ok>=c.n&&ok/(ok+miss)>=.85&&limit<=c.t,fa(ok)+' از '+fa(c.n)+'؛ خطا: '+fa(miss)+'.');
+ const used=countdown(limit,end);
+ function ask(){
+  const x=Math.random()*c.cells|0;$('s1').textContent='درست: '+fa(ok)+' از '+fa(c.n);
+  $('rings').innerHTML=`<div class="gr" style="grid-template-columns:repeat(${c.cols},1fr)">${[...Array(c.cells)].map((_,i)=>`<button>${p[i===x?1:0]}</button>`).join('')}</div>`;
+  $('rings').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{
+   if(i!==x){miss++;b.className='no';return}
+   ok++;ok>=c.n?end(used()):ask();
+  });
+ }
+ ask();
+}
+function compare(limit){
+ const c=L(),lv=+$('lv').value,rnd=(a,b)=>a+(Math.random()*(b-a+1)|0);
+ let ok=0,all=0,ans;
+ $('center').innerHTML='<div id="word" style="font-size:2rem"></div><div class="ch"><button class="go">اولی</button><button class="go">برابر</button><button class="go">دومی</button></div>';
+ const end=u=>finish(ok,c.n,Math.round(u),ok>=c.n&&ok/all>=.85&&limit<=c.t,fa(ok)+' پاسخ درست از هدف '+fa(c.n)+'؛ خطا: '+fa(all-ok)+'.');
+ const used=countdown(limit,end);
+ function side(){
+  const a=rnd(2,9),b=rnd(2,9);
+  if(lv===0){const n=rnd(1,20);return[n,fa(n)]}
+  if(lv===1)return[a+b,fa(a)+' + '+fa(b)];
+  if(lv===2)return[a*b,fa(a)+' × '+fa(b)];
+  const d=rnd(2,20);return[a*b-d,fa(a)+' × '+fa(b)+' − '+fa(d)];
+ }
+ function ask(){
+  const x=side();let y=side();if(Math.random()<.2)y=x;
+  ans=x[0]>y[0]?0:x[0]===y[0]?1:2;
+  $('word').innerHTML=`<div>اولی: <bdi dir="ltr">${x[1]}</bdi></div><div>دومی: <bdi dir="ltr">${y[1]}</bdi></div>`;
+  $('s1').textContent='درست: '+fa(ok)+' از '+fa(c.n);
+ }
+ $('center').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{
+  all++;const good=i===ans;if(good)ok++;$('msg').textContent=good?'درست':'نادرست';
+  ok>=c.n?end(used()):ask();
+ });
+ ask();
+}
+function word(ms){
+ const c=L(),me=run,sets=[['مدار','مداد','مدال','مادر'],['باران','یاران','بازار','بادام'],['خانه','شانه','دانه','لانه'],['کتاب','کباب','کتان','حباب']];
+ const pick=a=>a[Math.random()*a.length|0];let q=0,ok=0;
+ function round(){
+  if(me!==run)return;
+  if(q===10)return finish(ok,10,ms,ok>=7&&ms<=c.t,fa(ok)+' دور درست از ۱۰.');
+  $('s1').textContent='دور '+fa(q+1)+' از ۱۰';$('s2').textContent='درست: '+fa(ok);
+  const set=pick(sets),w=[...Array(c.w)].map(()=>pick(set)),text=w.join(' '),opts=new Set([text]);
+  while(opts.size<4){const v=[...w];v[Math.random()*c.w|0]=pick(set);opts.add(v.join(' '))}
+  $('center').innerHTML='<div id="word">+</div>';
+  tmo=setTimeout(()=>{$('word').textContent=text;
+   tmo=setTimeout(()=>{
+    $('center').innerHTML='<div class="ch">'+[...opts].sort(()=>Math.random()-.5).map(o=>`<button>${o}</button>`).join('')+'</div>';
+    $('center').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+     q++;const good=b.textContent===text;if(good)ok++;$('msg').textContent=good?'درست':'نادرست؛ «'+text+'» بود';round();
+    });
+   },ms)},600);
+ }
+ round();
+}
+function order(ms){
+ const c=L(),me=run;let q=0,ok=0;
+ $('center').innerHTML='';$('board').classList.add('sq');
+ function round(){
+  if(me!==run)return;
+  if(q===10)return finish(ok,10,ms,ok>=7&&ms<=c.t,fa(ok)+' دور درست از ۱۰.');
+  $('s1').textContent='دور '+fa(q+1)+' از ۱۰';$('s2').textContent='درست: '+fa(ok);
+  const total=c.cols*c.cols,set=new Set;while(set.size<c.n)set.add(Math.random()*total|0);
+  const seq=[...set];let open=false,at=0,k=0;
+  $('rings').innerHTML=`<div class="gr" style="grid-template-columns:repeat(${c.cols},1fr);grid-template-rows:repeat(${c.cols},1fr)">${'<button></button>'.repeat(total)}</div>`;
+  const b=[...$('rings').querySelectorAll('button')];
+  b.forEach((x,i)=>x.onclick=()=>{
+   if(!open||x.className)return;
+   const good=i===seq[at];x.className=good?'ok':'no';
+   if(good&&++at<c.n)return;
+   if(good)ok++;$('msg').textContent=good?'درست':'نادرست';open=false;q++;tmo=setTimeout(round,900);
+  });
+  (function light(){
+   if(k===c.n){open=true;$('msg').textContent='نوبت شما';return}
+   const x=b[seq[k++]];
+   tmo=setTimeout(()=>{x.className='ok';tmo=setTimeout(()=>{x.className='';light()},ms)},250);
+  })();
+ }
+ round();
+}
 function progress(){
  const i=+$('lv').value,a=data.log.filter(x=>x.k===key&&x.l===i),last=a.slice(-12);
  if(!a.length){$('prog').innerHTML='<p>هنوز نتیجه‌ای برای این سطح ثبت نشده است.</p>';return}
  const avg=x=>Math.round(x.reduce((s,y)=>s+y.s,0)/x.length);
  const diff=a.length>1?a[a.length-1].s-a[0].s:0;
  $('prog').innerHTML=`<p>تعداد تمرین: ${fa(a.length)}<br>بهترین امتیاز: ${fa(Math.max(...a.map(x=>x.s)))}٪<br>میانگین: ${fa(avg(a))}٪<br>تغییر از اولین تمرین: ${fa(Math.abs(diff))} واحد ${diff<0?'کاهش':'افزایش'}</p><svg class="chart" viewBox="0 0 240 90" preserveAspectRatio="none" style="direction:ltr">${last.map((x,j)=>`<rect x="${j*20+3}" y="${88-x.s*.85}" width="14" height="${x.s*.85+2}" fill="var(--teal)"/>`).join('')}</svg>`+
- '<p>'+a.slice(-5).reverse().map(x=>new Date(x.d).toLocaleDateString('fa-IR')+': '+fa(x.s)+'٪، '+(key==='orbit'?fa(x.v)+' ثانیه':'نمایش '+fa(x.v))).join('<br>')+'</p>';
+ '<p>'+a.slice(-5).reverse().map(x=>new Date(x.d).toLocaleDateString('fa-IR')+': '+fa(x.s)+'٪، '+(EX[key].label.startsWith('مدت')?'نمایش '+fa(x.v):fa(x.v)+' ثانیه')).join('<br>')+'</p>';
 }
-$('cat').onchange=()=>setup();
+function list(){fill();setup()}
+function fill(){$('ex').innerHTML=Object.entries(EX).filter(([k,e])=>e.cat===$('cat').value).map(([k,e])=>`<option value="${k}">${e.name}</option>`).join('')}
+$('cat').onchange=list;$('ex').onchange=()=>setup();
 $('lv').onchange=()=>setup(+$('lv').value);
 let prompt_;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt_=e});
 $('inst').onclick=()=>{if(prompt_){prompt_.prompt();prompt_=null}else $('msg').textContent='در منوی مرورگر «افزودن به صفحهٔ اصلی» (Add to Home Screen) را بزنید.'};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-setup();
+const R=n=>Math.random()*n|0,rn=(a,b)=>a+R(b-a+1),pick=a=>a[R(a.length)],sh=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=R(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const N=(q,n,s)=>[q,[n,n+1,n-1,n+2].map(fa),s],seq=(n,f)=>Array.from({length:n},(_,i)=>f(i)),ltr=x=>`<bdi dir="ltr">${x}</bdi>`;
+const O=(q,a,pool,s)=>[q,[a,...sh(pool.filter(x=>x!==a)).slice(0,3)],s];
+const nums=(n,m=99)=>sh(seq(m,i=>i+1)).slice(0,n),Sy=['★','●','▲','■','◆','♥','♣','☀'],Ar=['↑','→','↓','←'],Dir=['بالا','راست','پایین','چپ'],Al=[...'ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی'],Wd=['کتاب','درخت','باران','پنجره','مدرسه','خورشید','دریا','قلم','ستاره','خیابان'],Day=['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'];
+const pair=(P,q)=>{const p=pick(P);return O(q+'<br><b>'+p[0]+'</b>',p[1],P.map(x=>x[1]))};
+const digits=(n)=>seq(n,()=>R(10)).map(fa).join(''),num=x=>[...x].reverse().join('');
+const MORE={
+focus:[
+['بزرگ‌ترین عدد','بزرگ‌ترین عدد را بزنید.',l=>{const a=nums(4,20*(l+1));return['بزرگ‌ترین؟',[Math.max(...a),...a.filter(x=>x!==Math.max(...a))].map(fa)]}],
+['کوچک‌ترین عدد','کوچک‌ترین عدد را بزنید.',l=>{const a=nums(4,20*(l+1)).sort((x,y)=>x-y);return['کوچک‌ترین؟',a.map(fa)]}],
+['شمارش ستاره','ستاره‌ها را بشمارید.',l=>{const n=rn(3,6+l*2);return N('چند ★؟<br>'+sh([...seq(n,()=>'★'),...seq(8+l*5,()=>pick(['☆','✦','✶']))]).join(' '),n)}],
+['پیکان میانی','فقط جهت پیکان وسط را بگویید.',l=>{const a=R(4),b=R(4),s=seq(2+l,()=>Ar[b]).join('');return O(ltr(s+Ar[a]+s),Dir[a],Dir)}],
+['عدد گمشده','عددی را که در فهرست نیست پیدا کنید.',l=>{const n=6+l*3,a=nums(n,n),m=a.pop();return N('از ۱ تا '+fa(n)+'، کدام نیست؟<br>'+a.map(fa).join('، '),m)}],
+['عدد تکراری','عددی را که دو بار آمده بزنید.',l=>{const a=nums(6+l*3),d=a[0];return O(sh([...a,d]).map(fa).join('، '),fa(d),a.map(fa))}],
+['جهت مخالف','جهت مخالف پیکان را بزنید.',l=>{const a=R(4);return O(Ar[a],Dir[(a+2)%4],Dir)}]],
+read:[
+['هم‌معنی','واژهٔ هم‌معنی را انتخاب کنید.',()=>pair([['شاد','خوشحال'],['خانه','منزل'],['زیبا','قشنگ'],['آغاز','شروع'],['دشوار','سخت'],['سریع','تند'],['پایان','انتها']],'هم‌معنی')],
+['متضاد','واژهٔ متضاد را انتخاب کنید.',()=>pair([['روز','شب'],['گرم','سرد'],['بلند','کوتاه'],['پر','خالی'],['روشن','تاریک'],['دور','نزدیک'],['نو','کهنه']],'متضاد')],
+['شمارش حروف','تعداد حرف‌های واژه را بگویید.',()=>{const w=pick([...Wd,'دانشگاه','کتابخانه','گل','آسمان']);return N('چند حرف؟<br>'+w,w.length)}],
+['واژهٔ درهم','از حرف‌های درهم، واژه را بسازید.',()=>{const w=pick(Wd);return O(sh([...w]).join(' '),w,Wd)}],
+['حرف افتاده','حرف جاافتاده را پیدا کنید.',()=>{const w=pick(Wd),i=R(w.length);return O(w.slice(0,i)+' _ '+w.slice(i+1),w[i],Al)}],
+['واژهٔ ناهم‌دسته','واژه‌ای را که از دستهٔ دیگری است بزنید.',()=>{const [a,b]=sh([['سیب','موز','انار','هلو'],['اسب','گربه','شیر','گرگ'],['میز','مبل','تخت','کمد'],['قرمز','آبی','سبز','زرد']]),x=pick(b),s=sh(a).slice(0,3);return['کدام ناهم‌دسته است؟',[x,...s]]}],
+['جملهٔ گذرا','جمله را یک‌جا بخوانید و همان را انتخاب کنید.',l=>{const m=()=>[pick(['علی','سارا','مینا','رضا']),pick(['کتاب','نامه','روزنامه','داستان']),pick(['خواند','نوشت','خرید','آورد'])].join(' '),s=m();return['کدام جمله بود؟',[s,m(),m(),m()],s]},1]],
+mem:[
+['رقم وارونه','عدد را ببینید و وارونهٔ آن را انتخاب کنید.',l=>{const d=digits(3+l);return['وارونه؟',[num(d),d,num(digits(3+l)),num(digits(3+l))],d]},1],
+['کدام بود','عددی را که دیدید انتخاب کنید.',l=>{const a=nums(9+l).map(fa),s=a.slice(0,3+l);return['کدام بود؟',[pick(s),...a.slice(-3)],s.join('  ')]},1],
+['کدام نبود','عددی را که ندیدید انتخاب کنید.',l=>{const a=nums(5+l).map(fa),s=a.slice(1);return['کدام نبود؟',[a[0],...sh(s).slice(0,3)],s.join('  ')]},1],
+['رشتهٔ حروف','همان رشتهٔ حروف را انتخاب کنید.',l=>{const m=()=>seq(3+l,()=>pick(Al)).join(' '),s=m();return['کدام بود؟',[s,m(),m(),m()],s]},1],
+['رشتهٔ نمادها','همان ترتیب نمادها را انتخاب کنید.',l=>{const a=sh(Sy).slice(0,3+l),s=a.join(' ');return['کدام بود؟',[s,sh(a).join(' '),[...a].reverse().join(' '),sh(a).join(' ')],s]},1],
+['جای نماد','به خاطر بسپارید هر نماد چندم بود.',l=>{const a=sh(Sy).slice(0,3+l),i=R(a.length);return O('نماد شمارهٔ '+fa(i+1)+' از راست؟',a[i],Sy,a.join(' '))},1],
+['جمع در ذهن','رقم‌ها را ببینید و مجموعشان را بگویید.',l=>{const a=seq(3+l,()=>rn(1,9));return N('مجموع؟',a.reduce((x,y)=>x+y),a.map(fa).join('  '))},1],
+['نماد و عدد','عدد هر نماد را به خاطر بسپارید.',l=>{const a=sh(Sy).slice(0,2+l),n=nums(a.length),i=R(a.length);return O('عدد '+a[i]+'؟',fa(n[i]),[...n,...nums(3)].map(fa),a.map((x,j)=>x+' '+fa(n[j])).join('<br>'))},1]],
+math:[
+['جای خالی','عدد جای خالی را پیدا کنید.',l=>{const a=rn(2,10*(l+1)),b=rn(2,10*(l+1));return N(fa(a)+' + ؟ = '+fa(a+b),b)}],
+['علامت گمشده','علامت درست را انتخاب کنید.',l=>{const a=rn(3,8+l*3),b=rn(3,8),i=R(3),v=[a+b,a-b,a*b][i];return O(ltr(fa(a)+' ؟ '+fa(b)+' = '+fa(v)),['+','−','×'][i],['+','−','×','÷'])}],
+['تقسیم سریع','خارج قسمت را بیابید.',l=>{const a=rn(2,6+l*2),b=rn(2,9);return N(ltr(fa(a*b)+' ÷ '+fa(b)),a)}],
+['درصد','درصد عدد را حساب کنید.',l=>{const p=pick([[50,10],[10,25],[20,25],[5,15]][l]),n=rn(1,12)*20;return N(fa(p)+'٪ از '+fa(n),n*p/100)}],
+['دو برابر و نصف','دو برابر یا نصف عدد را بگویید.',l=>{const n=rn(5,30*(l+1)),h=R(2);return N((h?'نصفِ ':'دو برابرِ ')+fa(h?n*2:n),h?n:n*2)}],
+['مربع عدد','مربع عدد را بگویید.',l=>{const n=rn(2,7+l*4);return N('مربع '+fa(n),n*n)}],
+['میانگین','میانگین سه عدد را بیابید.',l=>{const m=rn(5,15+l*15),d=rn(1,4);return N('میانگین: '+sh([m-d,m,m+d]).map(fa).join('، '),m)}],
+['باقی‌مانده','باقی‌ماندهٔ تقسیم را بیابید.',l=>{const b=rn(4,6+l*2),r=R(b),a=b*rn(2,9)+r;return N('باقی‌ماندهٔ '+fa(a)+' بر '+fa(b),r)}]],
+logic:[
+['دنبالهٔ جمعی','عدد بعدی دنباله را بیابید.',l=>{const a=rn(1,20),d=rn(2,4+l*4);return N(seq(4,i=>fa(a+i*d)).join('، ')+'، ؟',a+4*d)}],
+['دنبالهٔ ضربی','عدد بعدی دنباله را بیابید.',l=>{const a=rn(1,3+l),r=rn(2,l>1?4:3);return N(seq(4,i=>fa(a*r**i)).join('، ')+'، ؟',a*r**4)}],
+['جمع دو قبلی','هر عدد مجموع دو عدد قبل است.',l=>{const s=[rn(1,3+l*3),rn(2,5+l*3)];for(let i=2;i<6;i++)s.push(s[i-1]+s[i-2]);return N(s.slice(0,5).map(fa).join('، ')+'، ؟',s[5])}],
+['دنبالهٔ یک‌درمیان','دو دنباله در هم تنیده‌اند.',l=>{const a=rn(1,9),b=rn(20,40),d=rn(1,3+l);return N([a,b,a+d,b-d,a+2*d,b-2*d].map(fa).join('، ')+'، ؟',a+3*d)}],
+['کی بلندتر','از دو جمله نتیجه بگیرید.',()=>{const [a,b,c]=sh(['علی','سارا','مینا','رضا']),t=R(2);return[`${a} از ${b} بلندتر است.<br>${b} از ${c} بلندتر است.<br>${t?'کوتاه‌ترین':'بلندترین'} کیست؟`,[t?c:a,b,t?a:c]]}],
+['روز هفته','روز خواسته‌شده را بیابید.',l=>{const d=R(7),k=rn(2,6+l*7);return O('امروز '+Day[d]+' است.<br>'+fa(k)+' روز بعد؟',Day[(d+k)%7],Day)}],
+['محاسبهٔ ساعت','ساعت آینده را بیابید.',l=>{const h=rn(1,12),k=rn(2,8+l*10),f=x=>fa((x-1)%12+1);return['ساعت '+fa(h)+' است. '+fa(k)+' ساعت بعد؟',[f(h+k),f(h+k+1),f(h+k+11),f(h+k+2)]]}],
+['الگوی نمادها','نماد بعدی الگو را بیابید.',l=>{const p=sh(Sy).slice(0,2+Math.min(l,2));return O(ltr(seq(7+l,i=>p[i%p.length]).join(' ')+' ؟'),p[(7+l)%p.length],Sy)}],
+['قیاس واژه‌ها','رابطهٔ مشابه را کامل کنید.',()=>pair([['پرنده : لانه — زنبور : ؟','کندو'],['دست : دستکش — پا : ؟','جوراب'],['معلم : مدرسه — پزشک : ؟','بیمارستان'],['چشم : دیدن — گوش : ؟','شنیدن'],['ماهی : آب — پرنده : ؟','هوا'],['قلم : نوشتن — قیچی : ؟','بریدن']],'کامل کنید')],
+['پرش الفبا','حرف بعدی را بیابید.',l=>{const d=1+Math.min(l,2),a=R(Al.length-4*d);return O(seq(4,i=>Al[a+i*d]).join('، ')+'، ؟',Al[a+4*d],Al)}]],
+vis:[
+['همانند نمونه','گزینهٔ دقیقاً مشابه نمونه را بزنید.',l=>{const a=seq(4+l,()=>pick(Sy)),m=()=>{const b=[...a];const i=R(b.length);b[i]=pick(Sy.filter(x=>x!==b[i]));return b.join('')};return[a.join(''),[a.join(''),m(),m(),m()]]}],
+['چرخش پیکان','پیکان را در ذهن بچرخانید.',l=>{const a=R(4),k=rn(1,1+l);return O(Ar[a]+'<br>'+fa(k*90)+' درجه در جهت ساعت',Ar[(a+k)%4],Ar)}],
+['تصویر آینه‌ای','تصویر پیکان در آینهٔ عمودی را بزنید.',l=>{const a=seq(2+l,()=>R(4)),f=x=>x.map(i=>Ar[i]).join(''),r=[...a].reverse().map(i=>(4-i)%4);return[ltr(f(a)+' ▏'),[f(r),...seq(3,()=>f(seq(2+l,()=>R(4))))]]}],
+['کدام بیشتر','نمادی را که بیشتر است بزنید.',l=>{const [a,b,c]=sh(Sy),n=4+l*2;return['کدام بیشتر است؟<br>'+sh([...seq(n+1,()=>a),...seq(n,()=>b),...seq(n-1,()=>c)]).join(' '),[a,b,c]]}],
+['شمارش شکل','تعداد شکل خواسته‌شده را بشمارید.',l=>{const s=seq(12+l*6,()=>pick(Sy.slice(0,3+l)));return N('چند '+s[0]+'؟<br>'+s.join(' '),s.filter(x=>x===s[0]).length)}],
+['شکل غایب','شکلی را که در مجموعه نیست بزنید.',l=>{const a=sh(Sy),s=a.slice(1,4+Math.min(l,3));return['کدام نیست؟<br>'+sh([...s,...s]).join(' '),[a[0],...sh(s).slice(0,3)]]}],
+['جای ستاره','جای ستاره را به خاطر بسپارید.',l=>{const n=9,p=R(n),g=x=>ltr(seq(n,i=>(i===x?'★':'·')+(i%3===2?'<br>':' ')).join(''));return['کدام بود؟',[g(p),...sh(seq(n,i=>i).filter(i=>i!==p)).slice(0,3).map(g)],g(p)]},1],
+['بلندترین خط','بلندترین خط را پیدا کنید.',l=>{const a=sh(seq(4,i=>12-i*(l>1?1:2)));return['بلندترین خط؟<br>'+a.map((n,i)=>fa(i+1)+') '+'ـ'.repeat(n)).join('<br>'),[a.indexOf(12),...[0,1,2,3].filter(i=>i!==a.indexOf(12))].map(i=>fa(i+1))]}],
+['شکل متقارن','رشته‌ای را که از دو سو یکسان است بزنید.',l=>{const h=seq(2+Math.min(l,2),()=>pick(Sy.slice(0,4))),good=[...h,...num(h)].join(''),m=()=>{const b=[...good];b[R(b.length)]=pick(Sy.slice(4));return b.join('')};return['کدام متقارن است؟',[good,m(),m(),m()]]}],
+['ساعت‌خوانی','ساعت عقربه‌ای را بخوانید.',()=>{const c=[...'🕐🕑🕒🕓🕔🕕🕖🕗🕘🕙🕚🕛'],h=R(12);return O(c[h],fa(h+1),seq(12,i=>fa(i+1)))}]]};
+for(const [cat,list] of Object.entries(MORE))list.forEach(([name,how,gen,fl],i)=>{
+ const k=cat+i;data.un[k]=data.un[k]||0;
+ EX[k]={cat,name,label:fl?'مدت نمایش (هزارم ثانیه)':'زمان (ثانیه)',min:fl?300:20,max:fl?6000:300,
+ levels:fl?[2500,2000,1600,1200].map(t=>({t})):[[8,60],[10,60],[12,75],[14,90]].map(([n,t])=>({n,t})),
+ help:`<p><b>هدف:</b> ${{focus:'تقویت تمرکز و دقت',read:'تقویت سرعت و دقت خواندن',mem:'تقویت حافظهٔ کوتاه‌مدت',math:'تقویت سرعت محاسبه',logic:'تقویت استدلال',vis:'تقویت ادراک دیداری'}[cat]}.</p><p><b>روش:</b> ${how}</p><p><b>قبولی:</b> ${fl?'دست‌کم ۷ پاسخ درست از ۱۰، بدون طولانی‌تر کردن مدت نمایش.':'رسیدن به تعداد هدف در زمان استاندارد، با دقت دست‌کم ۸۵٪.'}</p>`,
+ run:v=>quiz(gen,fl,v)};
+});
+function quiz(gen,fl,v){
+ const c=L(),l=+$('lv').value,me=run,need=fl?10:c.n;let ok=0,all=0,used;
+ $('board').classList.add('sq');
+ const end=u=>fl?finish(ok,10,v,ok>=7&&v<=c.t,fa(ok)+' پاسخ درست از ۱۰.'):finish(ok,need,Math.round(u),ok>=need&&ok/all>=.85&&v<=c.t,fa(ok)+' پاسخ درست از هدف '+fa(need)+'؛ خطا: '+fa(all-ok)+'.');
+ if(!fl)used=countdown(v,end);
+ function ask(){
+  if(me!==run)return;
+  const [q,a,s]=gen(l),right=a[0];
+  $('s1').textContent='درست: '+fa(ok)+(fl?' | دور '+fa(all+1):' از '+fa(need));
+  const show=()=>{
+   $('center').innerHTML=`<div class="pr">${q}</div><div class="ch">${sh([...new Set(a)]).map(x=>`<button>${x}</button>`).join('')}</div>`;
+   const good=document.createElement('button');good.innerHTML=right;
+   $('center').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    all++;const win=b.innerHTML===good.innerHTML;if(win)ok++;$('msg').textContent=win?'درست':'نادرست';
+    if(fl?all===10:ok>=need)end(fl?0:used());else ask();
+   });
+  };
+  if(!fl)return show();
+  $('center').innerHTML='<div class="pr">+</div>';
+  tmo=setTimeout(()=>{$('center').firstChild.innerHTML=s;tmo=setTimeout(show,v)},500);
+ }
+ ask();
+}
+const CATS={focus:'تمرکز و دقت',read:'تندخوانی',mem:'حافظه',math:'محاسبهٔ ذهنی',logic:'منطق',vis:'ادراک دیداری'};
+const mean=a=>a.length?Math.round(a.reduce((s,x)=>s+x.s,0)/a.length):null;
+function adapt(k,l){
+ const E=EX[k],std=E.levels[l].t,a=data.log.filter(x=>x.k===k&&x.l===l).slice(-3);
+ let v=a.length&&a[a.length-1].t||std,note='';
+ if(a.length>1){const m=mean(a);
+  if(m<60){v*=1.2;note=' (خودکار: آسان‌تر)'}
+  else if(m>=95){v*=.9;note=' (خودکار: سخت‌تر)'}}
+ v=Math.round(Math.min(E.max,std*1.6,Math.max(E.min,std*.6,v)));
+ return{v,note};
+}
+function go(k,l){
+ $('cat').value=EX[k].cat;fill();$('ex').value=k;setup(l);
+ $('board').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function coach(){
+ const info=Object.keys(CATS).map(c=>{
+  const a=data.log.filter(x=>EX[x.k]&&EX[x.k].cat===c).slice(-20),h=a.length>>1;
+  return{c,n:a.length,m:mean(a),d:a.length>=6?mean(a.slice(h))-mean(a.slice(0,h)):null};
+ });
+ const read=i=>{
+  if(!i.n)return'هنوز تمرین نشده است.';
+  if(i.n<3)return'برای قضاوت، داده هنوز کم است.';
+  const lvl=i.m<60?'نیازمند تقویت':i.m<85?'رو به تسلط':'قوی';
+  const tr=i.d===null?'':i.d>5?'؛ روند رو به رشد':i.d<-5?'؛ افت اخیر، شاید از خستگی یا سخت‌تر شدن سطح':'؛ روند ثابت';
+  return lvl+tr+'.';
+ };
+ const rank=i=>!i.n?-1:i.m+(i.d||0);
+ const plan=[...info].sort((a,b)=>rank(a)-rank(b)).slice(0,3).map(i=>{
+  const ks=Object.keys(EX).filter(k=>EX[k].cat===i.c);
+  const score=k=>{const a=data.log.filter(x=>x.k===k).slice(-3);return a.length?mean(a):-1};
+  const k=ks.sort((a,b)=>score(a)-score(b))[0];
+  let l=data.un[k]||0;const a=data.log.filter(x=>x.k===k&&x.l===l).slice(-3);
+  if(l&&a.length>1&&mean(a)<50)l--;
+  return{k,l,why:!i.n?'این مهارت هنوز سنجیده نشده':i.d<-5?'اخیراً افت داشته':'از ضعیف‌ترین مهارت‌های فعلی شماست'};
+ });
+ const days={};data.log.forEach(x=>{const d=new Date(x.d).toLocaleDateString('fa-IR',{month:'numeric',day:'numeric'});(days[d]=days[d]||[]).push(x)});
+ const last=Object.entries(days).slice(-10);
+ $('coach').innerHTML='<p><b>برنامهٔ پیشنهادی امروز</b></p>'+
+  plan.map((p,j)=>`<p>${CATS[EX[p.k].cat]}: ${EX[p.k].name}، ${names[p.l]}<br><small>${p.why}</small> <button data-j="${j}">شروع</button></p>`).join('')+
+  '<p><b>وضعیت مهارت‌ها</b></p>'+info.map(i=>`<div>${CATS[i.c]}${i.m===null?'':'، '+fa(i.m)+'٪'}<div style="height:10px;width:${i.m||0}%;background:${i.m<60?'var(--gold)':'var(--teal)'};border-radius:5px"></div><small>${read(i)}</small></div>`).join('')+
+  (last.length?'<p><b>میانگین امتیاز در روزهای تمرین</b></p><div style="display:flex;align-items:end;gap:4px;height:130px;direction:ltr">'+last.map(([d,a])=>`<div style="flex:1;max-width:44px;text-align:center;font-size:10px">${fa(mean(a))}<div style="height:${mean(a)*.8}px;background:var(--teal)"></div>${d}</div>`).join('')+'</div>':'')+
+  '<p><small>امتیازها پیشرفت شما در همین تمرین‌ها را نشان می‌دهند و سنجش روان‌شناختی نیستند.</small></p>';
+ $('coach').querySelectorAll('button').forEach(b=>b.onclick=()=>go(plan[b.dataset.j].k,plan[b.dataset.j].l));
+}
+list();
 </script>
 </body>
 </html>
