@@ -31,6 +31,7 @@ select,.row input{width:100%;display:block}
 .n{position:absolute;width:9.4%;height:9.4%;transform:translate(-50%,-50%);border-radius:50%;padding:0;display:grid;place-items:center;font-weight:800;font-size:clamp(13px,4vw,20px);touch-action:manipulation}
 .n.ok{background:var(--teal);color:var(--card);opacity:.35}
 .n.no{background:var(--bad);color:#fff}
+.n{z-index:2}#board{touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #center{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;pointer-events:none;direction:rtl}
 #center>*{pointer-events:auto}
 #flash{font-size:clamp(36px,12vw,64px);font-weight:800;letter-spacing:4px}
@@ -47,11 +48,11 @@ svg.chart{width:100%;height:90px}
 <main>
 <header>
 <svg width="44" height="44" viewBox="0 0 48 48" aria-label="لوگوی مدار ذهن"><g fill="none" stroke="var(--teal)" stroke-width="2.5"><circle cx="24" cy="24" r="21"/><circle cx="24" cy="24" r="12"/></g><circle cx="24" cy="24" r="5" fill="var(--gold)"/><circle cx="39" cy="9" r="5" fill="var(--gold)"/><circle cx="13" cy="29" r="4" fill="var(--teal)"/></svg>
-<h1>مدار ذهن</h1><button id="inst">نصب</button>
+<h1>مدار ذهن</h1><button id="inst">نصب</button><button id="mine" hidden>الگوی من</button>
 </header>
 <p style="margin:8px 0"><button class="go" id="daily" style="width:100%">تمرین امروز</button></p>
 <div class="row">
-<label>نوع تمرین<select id="cat"><option value="focus">تمرکز و دقت</option><option value="read">تندخوانی</option><option value="mem">حافظه</option><option value="math">محاسبهٔ ذهنی</option><option value="logic">منطق</option><option value="vis">ادراک دیداری</option></select></label>
+<label>نوع تمرین<select id="cat"><option value="focus">تمرکز و دقت</option><option value="read">تندخوانی</option><option value="mem">حافظه</option><option value="math">محاسبهٔ ذهنی</option><option value="logic">منطق</option><option value="vis">ادراک دیداری</option><option value="lang">زبان و واژه</option><option value="flex">انعطاف ذهنی</option><option value="en">انگلیسی</option><option value="life">ریاضی روزمره</option><option value="code">رمزگشایی</option><option value="know">دانش عمومی</option></select></label>
 <label>تمرین<select id="ex"></select></label>
 </div>
 <div class="row">
@@ -62,9 +63,11 @@ svg.chart{width:100%;height:90px}
 <div id="board"><div id="rings"></div><div id="center"></div></div>
 <div id="msg" aria-live="polite"></div>
 <details><summary>خواندن متن و درک مطلب</summary><div id="rd"></div></details>
+<details><summary>الگوی من</summary><div id="pat"></div></details>
 <details><summary>تحلیل و برنامهٔ من</summary><div id="coach"></div></details>
 <details><summary>پیشرفت این تمرین</summary><div id="prog"></div></details>
 <details><summary>هدف و آموزش</summary><div id="help"></div></details>
+<p style="text-align:center"><small>نسخهٔ ۱۴</small></p>
 </main>
 <script>
 const $=i=>document.getElementById(i), fa=n=>Number(n).toLocaleString('fa-IR',{useGrouping:false});
@@ -107,7 +110,7 @@ data.done={...data.done};
 const save=()=>{try{localStorage.setItem('madar',JSON.stringify(data))}catch(e){}};
 let key='orbit',run=0,raf,tmo,dots=[];
 const L=()=>EX[key].levels[+$('lv').value];
-function stop(){run++;cancelAnimationFrame(raf);clearTimeout(tmo)}
+function stop(){$('board').onpointerdown=null;run++;cancelAnimationFrame(raf);clearTimeout(tmo)}
 function setup(level){
  stop();key=$('ex').value;const E=EX[key];
  const top=data.un[key];
@@ -145,14 +148,19 @@ function orbit(limit){
   g.style.cssText=`inset:${50-r}%`;$('rings').append(g);
   for(let j=0;j<count;j++){
    const b=document.createElement('button');b.className='n';const n=nums[k++];b.textContent=fa(n);
-   b.onpointerdown=b.onclick=ev=>{
-    if(ev.type==='click'&&ev.detail)return;
+   const tap=()=>{
     if(n===next){b.classList.add('ok');next++;show();if(next>total)end()}
     else if(n>next){miss++;b.classList.add('no');setTimeout(()=>b.classList.remove('no'),300)}
    };
+   b.tap=tap;b.onclick=ev=>{if(!ev.detail)tap()};
    $('rings').append(b);dots.push({b,ri,off:360*j/count,r});
   }
  });
+ $('board').onpointerdown=ev=>{
+  let hit,best=$('board').clientWidth*.075;
+  dots.forEach(o=>{const q=o.b.getBoundingClientRect(),d=Math.hypot(ev.clientX-q.left-q.width/2,ev.clientY-q.top-q.height/2);if(d<best){best=d;hit=o.b}});
+  if(hit)hit.tap();
+ };
  const t0=performance.now();let prev=t0,left=limit;
  const show=()=>{$('s1').textContent=next>total?'کامل شد':'پیدا کن: '+fa(next);$('s2').textContent='زمان: '+fa(Math.ceil(left))};
  function end(){
@@ -218,7 +226,7 @@ function stroop(limit){
  ask();
 }
 function hunt(limit){
- const c=L(),sets=[['مدار','مداد','مراد','مدال','مادر'],['باران','یاران','بازار','باربر','بادام'],['خانه','شانه','دانه','لانه','خامه'],['کتاب','کباب','کتان','کلاب','حباب']];
+ const c=L(),sets=[['مدار','مداد','مراد','مدال','مادر'],['باران','یاران','بازار','باربر','بادام'],['خانه','شانه','دانه','لانه','خامه'],['کتاب','کباب','کتان','کلاب','حباب'],['ساحل','ساحر','ساعل','صاحل','ساحک'],['گلاب','گلاپ','کلاب','گلات','گلاه'],['پرنده','برنده','پرونده','پرنده‌ها','پونده'],['درمان','فرمان','درهان','درمانی','دربان']];
  const [target,...other]=sets[Math.random()*sets.length|0];
  const w=[...Array(c.cells)].map((_,i)=>i<c.n?target:other[Math.random()*other.length|0]);
  for(let i=w.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[w[i],w[j]]=[w[j],w[i]]}
@@ -278,13 +286,7 @@ function calc(limit){
  }
  ask();
 }
-function lockCats(){
- let open=true;
- [...$('cat').options].forEach(o=>{
-  o.dataset.n=o.dataset.n||o.text;o.disabled=!open;o.text=(open?'':'🔒 ')+o.dataset.n;
-  open=open&&Object.keys(EX).filter(k=>EX[k].cat===o.value).every(k=>data.done[k]);
- });
-}
+function lockCats(){}
 function odd(limit){
  const c=L(),p=[['۶','۹'],['۲','۳'],['مداد','مدار'],['کتاب','کباب']][+$('lv').value];
  let ok=0,miss=0;$('center').innerHTML='';$('board').classList.add('sq');
@@ -393,6 +395,28 @@ const nums=(n,m=99)=>sh(seq(m,i=>i+1)).slice(0,n),Sy=['★','●','▲','■','�
 const pair=(P,q)=>{const p=pick(P);return O(q+'<br><b>'+p[0]+'</b>',p[1],P.map(x=>x[1]))};
 const digits=(n)=>seq(n,()=>R(10)).map(fa).join(''),num=x=>[...x].reverse().join('');
 const MORE={
+lang:[
+['جمع مکسر','جمع درست واژه را بزنید.',()=>pair([['کتاب','کتب'],['علم','علوم'],['شعر','اشعار'],['خبر','اخبار'],['مسجد','مساجد'],['درس','دروس']],'جمع')],
+['مفرد واژه','مفرد واژه را بزنید.',()=>pair([['افکار','فکر'],['مدارس','مدرسه'],['اشیا','شیء'],['حقوق','حق'],['رسوم','رسم'],['منابع','منبع']],'مفرد')],
+['ضرب‌المثل','ضرب‌المثل را کامل کنید.',()=>pair([['عجله کار … است','شیطان'],['مرغ همسایه … است','غاز'],['با یک گل بهار نمی‌…','شود'],['جوجه را آخر پاییز می‌…','شمرند'],['هر که بامش بیش، برفش …','بیشتر']],'کامل کنید')],
+['ترتیب الفبا','واژه‌ای را که در الفبا اول می‌آید بزنید.',()=>{const a=sh(['انار','باران','پنیر','درخت','ستاره','کبوتر','ماهی','نان']).slice(0,4);return['کدام اول است؟',[...a].sort((x,y)=>x.localeCompare(y,'fa'))]}],
+['حرف آغازین','واژه‌ای با حرف خواسته‌شده پیدا کنید.',()=>{const a=sh(['انار','باران','درخت','ستاره','کبوتر','ماهی','نان','شمع']);return['کدام با «'+a[0][0]+'» آغاز می‌شود؟',a.slice(0,4)]}],
+['هم‌خانواده','واژهٔ هم‌خانواده را بزنید.',()=>pair([['علم','معلم'],['کتب','مکتوب'],['نظر','منظره'],['حکم','حاکم'],['صبر','صبور'],['سفر','مسافر']],'هم‌خانواده')],
+['املای درست','املای درست را بزنید.',()=>{const a=pick([['خواهر','خاهر','خواحر','خاحر'],['صبحانه','سبحانه','صبهانه','ثبحانه'],['حوصله','هوصله','حوسله','حوثله'],['خواستگار','خاستگار','خواصتگار','خاصتگار'],['اتاق','عتاغ','اطاغ','اتاغ']]);return['کدام درست است؟',a]}],
+['واژهٔ مرکب','بخش دوم واژه را بیابید.',()=>pair([['کتاب + ؟','خانه'],['گل + ؟','دان'],['آب + ؟','شار'],['دست + ؟','کش'],['روز + ؟','نامه'],['هوا + ؟','پیما']],'ترکیب')],
+['دستهٔ واژه','دستهٔ واژه را مشخص کنید.',()=>pair([['سیب','میوه'],['گرگ','جانور'],['مبل','اثاث'],['ویولن','ساز'],['پیچ‌گوشتی','ابزار'],['کاهو','سبزی']],'کدام دسته؟')],
+['واژهٔ هم‌پایان','واژه‌ای با پایان مشابه بزنید.',()=>pair([['باران','یاران'],['خانه','دانه'],['کوه','انبوه'],['دست','مست'],['شیر','پیر'],['کار','بهار']],'هم‌پایان')]],
+flex:[
+['زوج یا فرد','سریع تشخیص دهید.',l=>{const n=rn(1,10**(l+1));return[fa(n),n%2?['فرد','زوج']:['زوج','فرد']]}],
+['قانون متغیر','🔵 یعنی بزرگ‌تر، 🔴 یعنی کوچک‌تر.',l=>{const [a,b]=nums(2,20*(l+1)),r=R(2);return[r?'🔵':'🔴',[fa(r?Math.max(a,b):Math.min(a,b)),fa(r?Math.min(a,b):Math.max(a,b))]]}],
+['رنگ یا شکل','طبق دستور، رنگ یا شکل را بگویید.',()=>{const c=[['🔵','🔴','🟢'],['🟦','🟥','🟩']],s=R(2),k=R(3),ask=R(2),C=['آبی','قرمز','سبز'],S=['دایره','مربع'];return[(ask?'رنگ؟':'شکل؟')+'<br>'+c[s][k],ask?[C[k],...C.filter((x,i)=>i!==k)]:[S[s],S[1-s]]]}],
+['درست یا نادرست','درستی جمله را بسنجید.',l=>{const a=rn(2,9+l*5),b=rn(2,9),r=R(2),v=a+b+(r?0:pick([-1,1]));return[ltr(fa(a)+' + '+fa(b)+' = '+fa(v)),r?['درست','نادرست']:['نادرست','درست']]}],
+['بزن یا صبر کن','🟢 بزن، 🔴 صبر. با ✋ قانون برعکس است.',l=>{const g=R(2),h=l?R(2):0,go=g^h;return[(g?'🟢':'🔴')+(h?' ✋':''),go?['بزن','صبر']:['صبر','بزن']]}],
+['معنی یا جا','طبق دستور، معنی واژه یا جای آن را بگویید.',()=>{const w=R(2),p=R(2),m=R(2),D=['راست','چپ'],v=m?w:p;return[(m?'معنی؟':'جا؟')+`<div style="text-align:${p?'left':'right'};width:70vw;max-width:300px">${D[w]}</div>`,[D[v],D[1-v]]]}],
+['پیکان رنگی','🔵 همان جهت، 🔴 جهت مخالف.',()=>{const a=R(4),r=R(2);return O((r?'🔴 ':'🔵 ')+Ar[a],Dir[(a+2*r)%4],Dir)}],
+['جثهٔ واقعی','جانور بزرگ‌تر در واقعیت را بزنید، نه نوشتهٔ درشت‌تر.',()=>{const A=['مورچه','موش','گربه','گوسفند','اسب','فیل'],[i,j]=nums(2,6).map(x=>x-1),hi=A[Math.max(i,j)],lo=A[Math.min(i,j)];return[`کدام بزرگ‌تر است؟<br><span style="font-size:.7em">${hi}</span> <span style="font-size:1.8em">${lo}</span>`,[hi,lo]]}],
+['تعداد، نه رقم','تعداد رقم‌ها را بگویید، نه خود رقم را.',l=>{const d=rn(1,9),n=rn(2,5+l);return O(fa(d).repeat(n),fa(n),[d,n,n+1,n-1,n+2].filter((x,i,a)=>x>0&&a.indexOf(x)===i).map(fa))}],
+['دو شرط','آیا عدد هر دو شرط را دارد؟',l=>{const n=rn(1,20*(l+1)),m=10*(l+1),y=n>m&&n%2===0;return[`${fa(n)}<br>زوج و بیشتر از ${fa(m)}؟`,y?['بله','خیر']:['خیر','بله']]}]],
 focus:[
 ['بزرگ‌ترین عدد','بزرگ‌ترین عدد را بزنید.',l=>{const a=nums(4,20*(l+1));return['بزرگ‌ترین؟',[Math.max(...a),...a.filter(x=>x!==Math.max(...a))].map(fa)]}],
 ['کوچک‌ترین عدد','کوچک‌ترین عدد را بزنید.',l=>{const a=nums(4,20*(l+1)).sort((x,y)=>x-y);return['کوچک‌ترین؟',a.map(fa)]}],
@@ -441,7 +465,7 @@ logic:[
 vis:[
 ['همانند نمونه','گزینهٔ دقیقاً مشابه نمونه را بزنید.',l=>{const a=seq(4+l,()=>pick(Sy)),m=()=>{const b=[...a];const i=R(b.length);b[i]=pick(Sy.filter(x=>x!==b[i]));return b.join('')};return[a.join(''),[a.join(''),m(),m(),m()]]}],
 ['چرخش پیکان','پیکان را در ذهن بچرخانید.',l=>{const a=R(4),k=rn(1,1+l);return O(Ar[a]+'<br>'+fa(k*90)+' درجه در جهت ساعت',Ar[(a+k)%4],Ar)}],
-['تصویر آینه‌ای','تصویر پیکان در آینهٔ عمودی را بزنید.',l=>{const a=seq(2+l,()=>R(4)),f=x=>x.map(i=>Ar[i]).join(''),r=[...a].reverse().map(i=>(4-i)%4);return[ltr(f(a)+' ▏'),[f(r),...seq(3,()=>f(seq(2+l,()=>R(4))))]]}],
+['تصویر آینه‌ای','تصویر پیکان در آینهٔ عمودی را بزنید.',l=>{const a=seq(2+l,()=>R(4)),f=x=>x.map(i=>Ar[i]).join(''),r=[...a].reverse().map(i=>(4-i)%4);return[ltr(f(a)+' ▏'),[f(r),...seq(3,()=>{let x;do x=f(seq(2+l,()=>R(4)));while(x===f(r));return x})]]}],
 ['کدام بیشتر','نمادی را که بیشتر است بزنید.',l=>{const [a,b,c]=sh(Sy),n=4+l*2;return['کدام بیشتر است؟<br>'+sh([...seq(n+1,()=>a),...seq(n,()=>b),...seq(n-1,()=>c)]).join(' '),[a,b,c]]}],
 ['شمارش شکل','تعداد شکل خواسته‌شده را بشمارید.',l=>{const s=seq(12+l*6,()=>pick(Sy.slice(0,3+l)));return N('چند '+s[0]+'؟<br>'+s.join(' '),s.filter(x=>x===s[0]).length)}],
 ['شکل غایب','شکلی را که در مجموعه نیست بزنید.',l=>{const a=sh(Sy),s=a.slice(1,4+Math.min(l,3));return['کدام نیست؟<br>'+sh([...s,...s]).join(' '),[a[0],...sh(s).slice(0,3)]]}],
@@ -449,11 +473,95 @@ vis:[
 ['بلندترین خط','بلندترین خط را پیدا کنید.',l=>{const a=sh(seq(4,i=>12-i*(l>1?1:2)));return['بلندترین خط؟<br>'+a.map((n,i)=>fa(i+1)+') '+'ـ'.repeat(n)).join('<br>'),[a.indexOf(12),...[0,1,2,3].filter(i=>i!==a.indexOf(12))].map(i=>fa(i+1))]}],
 ['شکل متقارن','رشته‌ای را که از دو سو یکسان است بزنید.',l=>{const h=seq(2+Math.min(l,2),()=>pick(Sy.slice(0,4))),good=[...h,...num(h)].join(''),m=()=>{const b=[...good];b[R(b.length)]=pick(Sy.slice(4));return b.join('')};return['کدام متقارن است؟',[good,m(),m(),m()]]}],
 ['ساعت‌خوانی','ساعت عقربه‌ای را بخوانید.',()=>{const c=[...'🕐🕑🕒🕓🕔🕕🕖🕗🕘🕙🕚🕛'],h=R(12);return O(c[h],fa(h+1),seq(12,i=>fa(i+1)))}]]};
+const W=(name,how,q,str)=>Object.assign([name,how,null],{q,s:str});
+const FOUR={
+en:[
+W('معنی واژه','معنی فارسی را بزنید.','معنی؟','book:کتاب,water:آب,tree:درخت,house:خانه,door:در,bread:نان,sun:خورشید,road:جاده'),
+W('معادل انگلیسی','معادل انگلیسی را بزنید.','انگلیسی؟','مدرسه:school,پنجره:window,دریا:sea,دوست:friend,شهر:city,ستاره:star'),
+W('رنگ‌ها','نام رنگ را بشناسید.','کدام رنگ؟','red:قرمز,blue:آبی,green:سبز,yellow:زرد,black:سیاه,white:سفید'),
+W('جانوران','نام جانور را بشناسید.','کدام جانور؟','horse:اسب,sheep:گوسفند,lion:شیر درنده,wolf:گرگ,bird:پرنده,fish:ماهی'),
+W('متضاد انگلیسی','متضاد را بزنید.','Opposite','hot:cold,big:small,up:down,open:closed,fast:slow,old:new'),
+W('جمع بی‌قاعده','شکل جمع را بزنید.','Plural','man:men,child:children,foot:feet,mouse:mice,tooth:teeth,leaf:leaves'),
+W('عددها','عدد را بشناسید.','عدد؟','seven:۷,twelve:۱۲,twenty:۲۰,fifteen:۱۵,fifty:۵۰,nine:۹'),
+W('روزهای هفته','روز را بشناسید.','کدام روز؟','Saturday:شنبه,Sunday:یکشنبه,Monday:دوشنبه,Tuesday:سه‌شنبه,Thursday:پنجشنبه,Friday:جمعه'),
+['املای انگلیسی','املای درست را بزنید.',()=>{const a=pick([['school','shcool','scool','schol'],['friend','freind','frend','firend'],['because','becuase','becose','becaus'],['people','poeple','peple','peopel']]);return['Spelling?',a]}],
+['حرف جاافتاده','حرف درست را بزنید.',()=>{const w=pick(['apple','water','house','table','green','chair']),i=R(w.length);return O(ltr(w.slice(0,i)+'_'+w.slice(i+1)),w[i],[...'abcdefghiklnoprstuw'])}]],
+life:[
+['باقی پول','باقی پول را حساب کنید.',l=>{const p=rn(2,8+l*10)*5;return N('خرید '+fa(p)+' هزار، پرداخت '+fa(p<100?100:500)+' هزار. باقی؟',(p<100?100:500)-p)}],
+['جمع خرید','مبلغ کل را بیابید.',l=>{const n=rn(2,4+l*2),p=rn(3,15+l*10);return N(fa(n)+' عدد، هر کدام '+fa(p)+' هزار. کل؟',n*p)}],
+['تخفیف','قیمت پس از تخفیف را بیابید.',l=>{const p=rn(2,10+l*5)*20,d=pick([10,20,25,50]);return N('قیمت '+fa(p)+'، تخفیف '+fa(d)+'٪',p-p*d/100)}],
+['مدت زمان','فاصلهٔ دو زمان را به دقیقه بیابید.',l=>{const h=rn(7,18),m=rn(0,5)*5,d=rn(3,10+l*8)*5,e=h*60+m+d,t=x=>ltr(fa(Math.floor(x/60))+':'+(x%60<10?'۰':'')+fa(x%60));return N('از '+t(h*60+m)+' تا '+t(e)+' چند دقیقه؟',d)}],
+['متر و سانتی‌متر','یکا را تبدیل کنید.',l=>{const a=rn(1,4+l*5),b=rn(1,99);return N(fa(a)+' متر و '+fa(b)+' سانتی‌متر = ؟ سانتی‌متر',a*100+b)}],
+['کیلو و گرم','یکا را تبدیل کنید.',l=>{const a=rn(1,3+l*3),b=rn(1,9)*50;return N(fa(a)+' کیلو و '+fa(b)+' گرم = ؟ گرم',a*1000+b)}],
+['دُنگ','سهم هر نفر را بیابید.',l=>{const n=rn(2,4+l),s=rn(5,20+l*15);return N(fa(n*s)+' هزار بین '+fa(n)+' نفر',s)}],
+['ساعت و دقیقه','به دقیقه تبدیل کنید.',l=>{const h=rn(1,3+l*2),m=rn(1,59);return N(fa(h)+' ساعت و '+fa(m)+' دقیقه',h*60+m)}],
+['مسافت','مسافت را بیابید.',l=>{const v=rn(4,8+l*2)*10,t=rn(2,3+l);return N(fa(t)+' ساعت با سرعت '+fa(v)+' کیلومتر در ساعت',v*t)}],
+['خرید به‌صرفه','بسته‌ای را که قیمت هر عددش کمتر است بزنید.',()=>{const u=rn(3,9),a=rn(2,5),b=a+rn(1,4),f=(n,p)=>fa(n)+' تا '+fa(n*p)+' هزار',c=R(2);return['کدام به‌صرفه‌تر است؟',[c?f(a,u):f(b,u),c?f(b,u+1):f(a,u+1)]]}]],
+code:[
+['حرف به عدد','جای حرف در الفبا را بیابید.',l=>{const i=R(10+l*7);return N('شمارهٔ «'+Al[i]+'» در الفبا؟',i+1)}],
+['عدد به حرف','حرف متناظر را بیابید.',l=>{const i=R(8+l*7);return O('حرف شمارهٔ '+fa(i+1)+'؟',Al[i],Al)}],
+['رمز نمادها','با کلید داده‌شده رمز را بخوانید.',l=>{const s=sh(Sy).slice(0,4),h=sh(Al).slice(0,4),q=seq(2+l,()=>R(4)),m=x=>x.map(i=>h[i]).join(' '),good=m(q),o=new Set([good]);while(o.size<4)o.add(m(seq(2+l,()=>R(4))));return[s.map((x,i)=>x+'='+h[i]).join('، ')+'<br>'+q.map(i=>s[i]).join(' '),[...o]]}],
+['رمز عددی','رقم‌ها را جایگزین حرف‌ها کنید.',l=>{const h=sh(Al).slice(0,4),q=seq(3+Math.min(l,2),()=>R(4)),m=x=>x.map(i=>fa(i+1)).join(''),o=new Set([m(q)]);while(o.size<4)o.add(m(seq(q.length,()=>R(4))));return[h.map((x,i)=>x+'='+fa(i+1)).join('، ')+'<br>'+q.map(i=>h[i]).join(' '),[...o]]}],
+['رمز جابه‌جایی','هر حرف را به حرف بعدی الفبا ببرید.',l=>{const q=seq(2+Math.min(l,2),()=>R(31)),m=d=>q.map(i=>Al[(i+d+32)%32]).join(' ');return[m(0),[m(1),m(2),m(-1),m(3)]]}],
+['واژهٔ وارونه','واژهٔ اصلی را بیابید.',()=>{const w=pick(Wd);return O([...w].reverse().join(' '),w,Wd)}],
+['جمع نمادها','ارزش نمادها را جمع بزنید.',l=>{const s=sh(Sy).slice(0,3),v=nums(3,9+l*5),q=seq(2+l,()=>R(3));return N(s.map((x,i)=>x+'='+fa(v[i])).join('، ')+'<br>'+q.map(i=>s[i]).join(' + '),q.reduce((t,i)=>t+v[i],0))}],
+['فرمان پیکان','↑ یعنی ۲ تا بیشتر و ↓ یعنی ۱ تا کمتر.',l=>{const n=rn(5,20),a=seq(3+l,()=>R(2));return N(fa(n)+' '+ltr(a.map(x=>x?'↑':'↓').join(' ')),a.reduce((t,x)=>t+(x?2:-1),n))}],
+['حرف چندم','حرف خواسته‌شده را بیابید.',()=>{const w=pick(Wd),i=R(w.length);return O('حرف '+fa(i+1)+'ام «'+w+'»',w[i],Al)}],
+['رمز دو مرحله‌ای','دو برابر کنید و سپس اضافه کنید.',l=>{const x=rn(2,8+l*8),k=rn(1,9);return N('قانون: ×۲ سپس +'+fa(k)+'<br>ورودی '+fa(x),x*2+k)}]],
+know:[
+W('پایتخت‌ها','پایتخت کشور را بزنید.','پایتخت؟','ژاپن:توکیو,مصر:قاهره,فرانسه:پاریس,کانادا:اتاوا,استرالیا:کانبرا,برزیل:برازیلیا'),
+W('قاره‌ها','قارهٔ کشور را بزنید.','کدام قاره؟','کنیا:آفریقا,پرو:آمریکای جنوبی,نروژ:اروپا,هند:آسیا,مکزیک:آمریکای شمالی,فیجی:اقیانوسیه'),
+W('اندام‌ها','کار اندام را بزنید.','چه کاری؟','قلب:پمپ خون,ریه:تبادل گاز,کلیه:تصفیهٔ خون,معده:هضم غذا,مغز:فرمان‌دهی,پوست:پوشش بدن'),
+W('یکاها','یکای کمیت را بزنید.','یکا؟','طول:متر,جرم:کیلوگرم,زمان:ثانیه,دما:کلوین,جریان برق:آمپر,نیرو:نیوتن'),
+W('دانشمندان','نام دانشمند را بزنید.','چه کسی؟','نسبیت:اینشتین,قانون گرانش:نیوتن,پنی‌سیلین:فلمینگ,رادیوم:ماری کوری,انتخاب طبیعی:داروین,اختراع تلفن:بل'),
+W('کتاب‌های کهن','پدیدآور اثر را بزنید.','پدیدآور؟','شاهنامه:فردوسی,گلستان:سعدی,مثنوی معنوی:مولوی,خمسه:نظامی,منطق‌الطیر:عطار,قانون در طب:ابن‌سینا'),
+W('سیاره‌ها','سیاره را بشناسید.','کدام سیاره؟','بزرگ‌ترین:مشتری,نزدیک‌ترین به خورشید:عطارد,سیارهٔ سرخ:مریخ,حلقه‌های پرآوازه:زحل,خانهٔ ما:زمین,دورترین:نپتون'),
+W('نشانه‌های شیمی','نشانه را بزنید.','نشانه؟','آب:H₂O,طلا:Au,آهن:Fe,اکسیژن:O,نمک خوراکی:NaCl,نقره:Ag'),
+['ماه‌های سال','شمارهٔ ماه را بگویید.',()=>{const m=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'],i=R(12);return O(m[i]+' چندمین ماه است؟',fa(i+1),seq(12,j=>fa(j+1)))}],
+['روزهای ماه','تعداد روزهای ماه در سال عادی را بگویید.',()=>{const m=pick([['فروردین',31],['خرداد',31],['شهریور',31],['مهر',30],['آذر',30],['بهمن',30],['اسفند',29]]);return O(m[0]+' چند روز است؟',fa(m[1]),[28,29,30,31].map(fa))}]]};
+const DEEP={en:[
+'window:پنجره,river:رودخانه,friend:دوست,city:شهر,apple:سیب,chair:صندلی|journey:سفر,harvest:برداشت,courage:شجاعت,knowledge:دانش,village:روستا,mirror:آینه|reluctant:بی‌میل,abundant:فراوان,fragile:شکننده,diligent:سخت‌کوش,obsolete:منسوخ,inevitable:اجتناب‌ناپذیر',
+'کوه:mountain,باران:rain,کلید:key,باغ:garden,ساعت:clock,پل:bridge|پژوهش:research,رفتار:behavior,جامعه:society,سلامتی:health,تجربه:experience,هدف:goal|فروتنی:humility,پایداری:perseverance,دستاورد:achievement,سوءتفاهم:misunderstanding,آگاهی:awareness,گذشت:forgiveness',
+'orange:نارنجی,pink:صورتی,brown:قهوه‌ای,gray:خاکستری,purple:بنفش,gold:طلایی|silver:نقره‌ای,beige:بژ,turquoise:فیروزه‌ای,navy:سرمه‌ای,olive:زیتونی,maroon:زرشکی|ivory:عاجی,amber:کهربایی,indigo:نیلی,emerald:زمردی,coral:مرجانی,scarlet:قرمز روشن',
+'cat:گربه,dog:سگ,cow:گاو,rabbit:خرگوش,fox:روباه,bear:خرس|deer:گوزن,eagle:عقاب,dolphin:دلفین,turtle:لاک‌پشت,camel:شتر,owl:جغد|hedgehog:جوجه‌تیغی,squirrel:سنجاب,beaver:سگ آبی,swan:قو,bat:خفاش,crane:درنا',
+'day:night,full:empty,light:dark,high:low,clean:dirty,hard:soft|buy:sell,arrive:leave,remember:forget,safe:dangerous,early:late,accept:refuse|ancient:modern,scarce:plentiful,expand:shrink,victory:defeat,generous:stingy,permanent:temporary',
+'woman:women,baby:babies,knife:knives,box:boxes,city:cities,goose:geese|half:halves,potato:potatoes,sheep:sheep,person:people,wolf:wolves,ox:oxen|crisis:crises,cactus:cacti,phenomenon:phenomena,criterion:criteria,fungus:fungi,analysis:analyses',
+'three:۳,eleven:۱۱,thirteen:۱۳,thirty:۳۰,eighteen:۱۸,forty:۴۰|sixty-seven:۶۷,seventy-six:۷۶,ninety:۹۰,nineteen:۱۹,hundred:۱۰۰,sixteen:۱۶|a dozen:۱۲,a score:۲۰,half a dozen:۶,a thousand:۱۰۰۰,a quarter of a hundred:۲۵,a gross:۱۴۴',
+'January:ژانویه,March:مارس,May:مه,July:ژوئیه,September:سپتامبر,November:نوامبر|Wednesday:چهارشنبه,spring:بهار,autumn:پاییز,yesterday:دیروز,tomorrow:فردا,week:هفته|fortnight:دو هفته,decade:دهه,century:سده,dawn:سپیده‌دم,dusk:شامگاه,midnight:نیمه‌شب'],
+know:[
+'ایتالیا:رم,ترکیه:آنکارا,اسپانیا:مادرید,عراق:بغداد,چین:پکن,روسیه:مسکو|نروژ:اسلو,پرتغال:لیسبون,کوبا:هاوانا,تایلند:بانکوک,پرو:لیما,کنیا:نایروبی|مغولستان:اولان‌باتور,نیوزیلند:ولینگتون,مراکش:رباط,فنلاند:هلسینکی,اروگوئه:مونته‌ویدئو,ازبکستان:تاشکند',
+'نیجریه:آفریقا,شیلی:آمریکای جنوبی,سوئد:اروپا,ویتنام:آسیا,کوبا:آمریکای شمالی,ساموآ:اقیانوسیه|غنا:آفریقا,بولیوی:آمریکای جنوبی,اسلوونی:اروپا,میانمار:آسیا,پاناما:آمریکای شمالی,تونگا:اقیانوسیه|بوتسوانا:آفریقا,سورینام:آمریکای جنوبی,مولداوی:اروپا,بوتان:آسیا,بلیز:آمریکای شمالی,وانواتو:اقیانوسیه',
+'چشم:بینایی,گوش:شنوایی و تعادل,بینی:بویایی,زبان:چشایی,دندان:جویدن,استخوان:تکیه‌گاه بدن|کبد:ساخت صفرا,رودهٔ باریک:جذب مواد غذایی,رودهٔ بزرگ:جذب آب,مغز استخوان:ساخت سلول خون,مخچه:هماهنگی حرکات,نای:عبور هوا|لوزالمعده:ترشح انسولین,تیروئید:تنظیم سوخت‌وساز,کیسهٔ صفرا:ذخیرهٔ صفرا,دیافراگم:کمک به تنفس,غدهٔ فوق کلیه:ترشح آدرنالین,طحال:پالایش گلبول‌های فرسوده',
+'مساحت:متر مربع,حجم:متر مکعب,سرعت:متر بر ثانیه,مقدار ماده:مول,شدت نور:کاندلا,چگالی:کیلوگرم بر متر مکعب|انرژی:ژول,توان:وات,فشار:پاسکال,بسامد:هرتز,مقاومت الکتریکی:اهم,ولتاژ:ولت|بار الکتریکی:کولن,ظرفیت خازن:فاراد,شار مغناطیسی:وبر,میدان مغناطیسی:تسلا,القاوری:هانری,شتاب:متر بر مجذور ثانیه',
+'خورشیدمرکزی:کوپرنیک,واکسن آبله:ادوارد جنر,واکسن هاری:پاستور,قانون شناوری:ارشمیدس,وراثت در نخودفرنگی:مندل,پرتو ایکس:رونتگن|جدول تناوبی:مندلیف,موتور القایی:تسلا,القای الکترومغناطیسی:فارادی,کشف الکترون:تامسون,قوانین حرکت سیاره‌ها:کپلر,روان‌کاوی:فروید|کشف نوترون:چادویک,معادلات الکترومغناطیس:ماکسول,اصل عدم قطعیت:هایزنبرگ,کشف هستهٔ اتم:رادرفورد,گردش خون:هاروی,جبر و مقابله:خوارزمی',
+'بوستان:سعدی,غزل‌های «لسان‌الغیب»:حافظ,رباعیات مشهور:خیام,لیلی و مجنون:نظامی,رستم و سهراب:فردوسی,فیه ما فیه:مولوی|تاریخ بیهقی:ابوالفضل بیهقی,سیاست‌نامه:خواجه نظام‌الملک,کیمیای سعادت:غزالی,سفرنامه:ناصرخسرو,تذکرةالاولیا:عطار,التفهیم:بیرونی|حدیقةالحقیقه:سنایی,کلیله و دمنهٔ فارسی:نصرالله منشی,بهارستان:جامی,ویس و رامین:فخرالدین اسعد گرگانی,مرزبان‌نامه (تحریر دری):وراوینی,اسرارالتوحید:محمد بن منور',
+'گرم‌ترین:زهره,کوچک‌ترین:عطارد,لکهٔ سرخ بزرگ:مشتری,چرخش به پهلو:اورانوس,بادهای بسیار تند:نپتون,کم‌چگال‌ترین:زحل|قمر تیتان:زحل,قمر اروپا:مشتری,قمر تریتون:نپتون,قمر فوبوس:مریخ,قمر تیتانیا:اورانوس,قمر ماه:زمین|کوه المپوس:مریخ,کوتاه‌ترین سال:عطارد,روزی طولانی‌تر از سالش:زهره,قمر گانیمد:مشتری,قمر انسلادوس:زحل,قمر میراندا:اورانوس',
+'مس:Cu,سرب:Pb,سدیم:Na,کلسیم:Ca,هلیم:He,کربن:C|پتاسیم:K,قلع:Sn,جیوه:Hg,روی:Zn,منیزیم:Mg,گوگرد:S|تنگستن:W,آنتیموان:Sb,متان:CH₄,آمونیاک:NH₃,سولفوریک اسید:H₂SO₄,آهک زنده:CaO']};
+const bags={};
+FOUR.en[7][0]='زمان و تقویم';FOUR.en[7].q='معنی؟';
+for(const [cat,rows] of Object.entries(DEEP))rows.forEach((str,i)=>{
+ const it=FOUR[cat][i],all=[it.s,...str.split('|')].map(t=>t.split(',').map(x=>x.split(':')));
+ it[2]=l=>{const id=cat+i+l;if(!bags[id]||!bags[id].length)bags[id]=sh(all[l]);const p=bags[id].pop();return O(it.q+'<br><b>'+p[0]+'</b>',p[1],all[l].map(x=>x[1]))};
+});
+Object.assign(MORE,FOUR);
+const P2={
+'lang0':['جمع','قلم:اقلام,وقت:اوقات,حرف:حروف,طرف:اطراف,عدد:اعداد,جسم:اجسام|شاعر:شعرا,وزیر:وزرا,منزل:منازل,قاعده:قواعد,رأی:آرا,افق:آفاق|نکته:نکات,ذخیره:ذخایر,غریزه:غرایز,سانحه:سوانح,اسطوره:اساطیر,فریضه:فرایض'],
+'lang1':['مفرد','اوراق:ورق,ابیات:بیت,صفوف:صف,اسرار:سر,اقوام:قوم,اعضا:عضو|عناصر:عنصر,مفاهیم:مفهوم,مراکز:مرکز,حوادث:حادثه,وظایف:وظیفه,اذهان:ذهن|مآخذ:مأخذ,معابر:معبر,ضمایر:ضمیر,امیال:میل,اقشار:قشر,نوادر:نادره'],
+'lang2':['کامل کنید','از تو حرکت از خدا …:برکت,کوه به کوه نمی‌رسد، آدم به آدم …:می‌رسد,دیوار موش دارد، موش هم … دارد:گوش,آشپز که دو تا شد، آش یا شور است یا …:بی‌نمک,فلفل نبین چه ریزه، بشکن ببین چه …:تیزه,سالی که نکوست از … پیداست:بهارش|هر گردی … نیست:گردو,از این ستون به آن ستون … است:فرج,چاقو … خودش را نمی‌برد:دستهٔ,دود از … بلند می‌شود:کنده,آب در کوزه و ما تشنه …:لبان,زیره به … بردن:کرمان|آفتابه خرج … است:لحیم,با حلوا حلوا گفتن دهن … نمی‌شود:شیرین,ماهی را هر وقت از آب بگیری … است:تازه,کفگیر به ته … خورده:دیگ,شترسواری … نمی‌شود:دولادولا,کاسهٔ داغ‌تر از …:آش'],
+'lang5':['هم‌خانواده','درس:مدرسه,شغل:مشغول,عدل:عادل,فکر:تفکر,جمع:اجتماع,خبر:مخبر|حفظ:محافظ,قبول:استقبال,نفع:منفعت,حرکت:محرک,صدق:تصدیق,وصل:اتصال|رجوع:مراجعه,طلوع:مطلع,غرب:غریب,ضرب:اضطراب,وحدت:اتحاد,سلامت:تسلیم'],
+'logic8':['کامل کنید','خلبان : هواپیما — ناخدا : ؟:کشتی,نجار : چوب — خیاط : ؟:پارچه,گاو : گوساله — گوسفند : ؟:بره,گرسنه : غذا — تشنه : ؟:آب,برگ : درخت — پر : ؟:پرنده,شب : ماه — روز : ؟:خورشید|دماسنج : دما — ترازو : ؟:جرم,واژه : جمله — آجر : ؟:دیوار,نویسنده : کتاب — آهنگساز : ؟:آهنگ,دانه : گیاه — تخم : ؟:جوجه,زمستان : سرما — تابستان : ؟:گرما,قاضی : دادگاه — بازیگر : ؟:صحنه|قطره : دریا — دانهٔ شن : ؟:بیابان,معدن : سنگ — جنگل : ؟:چوب,لنگر : کشتی — ترمز : ؟:خودرو,فرهنگ لغت : واژه — اطلس : ؟:نقشه,تمرین : مهارت — مطالعه : ؟:دانش,قطب‌نما : جهت — ساعت : ؟:زمان']};
+for(const [key,[q,str]] of Object.entries(P2)){
+ const cat=key.slice(0,-1),it=MORE[cat][key.slice(-1)],first=it[2],tiers=str.split('|').map(t=>t.split(',').map(x=>{const i=x.lastIndexOf(':');return[x.slice(0,i),x.slice(i+1)]}));
+ it[2]=l=>{if(!l)return first(l);const list=tiers[l-1],id=key+l;if(!bags[id]||!bags[id].length)bags[id]=sh(list);const p=bags[id].pop();return O(q+'<br><b>'+p[0]+'</b>',p[1],list.map(x=>x[1]))};
+}
+const SPELL=['خواهش,خاهش,خواحش,خاحش|مطالعه,متالعه,مطالئه,متالئه|عصبانی,اصبانی,عثبانی,اسبانی','توجیه,توجیح,توجیع,طوجیه|ترجیح,ترجیه,ترجیخ,طرجیح|اصطلاح,اصتلاح,استلاح,اثطلاح','استیضاح,استیزاح,استیظاح,استیذاح|مقتضیات,مقتزیات,مغتضیات,مقتظیات|ضمیمه,زمیمه,ظمیمه,ثمیمه'];
+const spell0=MORE.lang[6][2];
+MORE.lang[6][2]=l=>l?['کدام درست است؟',pick(SPELL[l-1].split('|')).split(',')]:spell0(l);
 for(const [cat,list] of Object.entries(MORE))list.forEach(([name,how,gen,fl],i)=>{
  const k=cat+i;data.un[k]=data.un[k]||0;
  EX[k]={cat,name,label:fl?'مدت نمایش (هزارم ثانیه)':'زمان (ثانیه)',min:fl?300:20,max:fl?6000:300,
  levels:fl?[2500,2000,1600,1200].map(t=>({t})):[[8,60],[10,60],[12,75],[14,90]].map(([n,t])=>({n,t})),
- help:`<p><b>هدف:</b> ${{focus:'تقویت تمرکز و دقت',read:'تقویت سرعت و دقت خواندن',mem:'تقویت حافظهٔ کوتاه‌مدت',math:'تقویت سرعت محاسبه',logic:'تقویت استدلال',vis:'تقویت ادراک دیداری'}[cat]}.</p><p><b>روش:</b> ${how}</p><p><b>قبولی:</b> ${fl?'دست‌کم ۷ پاسخ درست از ۱۰، بدون طولانی‌تر کردن مدت نمایش.':'رسیدن به تعداد هدف در زمان استاندارد، با دقت دست‌کم ۸۵٪.'}</p>`,
+ help:`<p><b>هدف:</b> ${{focus:'تقویت تمرکز و دقت',read:'تقویت سرعت و دقت خواندن',mem:'تقویت حافظهٔ کوتاه‌مدت',math:'تقویت سرعت محاسبه',logic:'تقویت استدلال',vis:'تقویت ادراک دیداری',lang:'تقویت واژگان و مهارت زبانی',flex:'تقویت انعطاف ذهنی و تصمیم‌گیری سریع',en:'تقویت واژگان انگلیسی',life:'تقویت حساب در زندگی روزمره',code:'تقویت دقت و پردازش نمادها',know:'مرور سریع دانسته‌ها'}[cat]}.</p><p><b>روش:</b> ${how}</p><p><b>قبولی:</b> ${fl?'دست‌کم ۷ پاسخ درست از ۱۰، بدون طولانی‌تر کردن مدت نمایش.':'رسیدن به تعداد هدف در زمان استاندارد، با دقت دست‌کم ۸۵٪.'}</p>`,
  run:v=>quiz(gen,fl,v)};
 });
 function quiz(gen,fl,v){
@@ -479,7 +587,7 @@ function quiz(gen,fl,v){
  }
  ask();
 }
-const CATS={focus:'تمرکز و دقت',read:'تندخوانی',mem:'حافظه',math:'محاسبهٔ ذهنی',logic:'منطق',vis:'ادراک دیداری'};
+const CATS={focus:'تمرکز و دقت',read:'تندخوانی',mem:'حافظه',math:'محاسبهٔ ذهنی',logic:'منطق',vis:'ادراک دیداری',lang:'زبان و واژه',flex:'انعطاف ذهنی',en:'انگلیسی',life:'ریاضی روزمره',code:'رمزگشایی',know:'دانش عمومی'};
 const mean=a=>a.length?Math.round(a.reduce((s,x)=>s+x.s,0)/a.length):null;
 function adapt(k,l){
  const E=EX[k],std=E.levels[l].t,a=data.log.filter(x=>x.k===k&&x.l===l).slice(-3);
@@ -548,9 +656,18 @@ const TEXTS=[
  [['خواب چه کمکی می‌کند؟','تثبیت آموخته‌ها','تند شدن دست','بی‌نیازی از مرور'],['کم‌خوابی چه را کاهش می‌دهد؟','توجه','اشتها','قد'],['پیشنهاد متن چیست؟','پخش مطالعه در چند روز','مطالعهٔ شبانه','حذف امتحان']]],
 ['قنات یکی از روش‌های کهن رساندن آب زیرزمینی به سطح زمین است که در سرزمین‌های خشک ایران رواج یافت. سازندگان آن چاهی مادر در دامنهٔ بلند حفر می‌کردند و از آنجا تونلی با شیب ملایم تا پایین‌دست می‌کشیدند. آب تنها با نیروی گرانش حرکت می‌کرد و به پمپ نیازی نبود. چون بیشتر مسیر زیر زمین بود، تبخیر بسیار کم می‌شد. چاه‌های میانی نیز برای بیرون آوردن خاک، رساندن هوا و تعمیر تونل به کار می‌رفتند. ماندگاری قنات به نگهداری مداوم و همکاری مردمی وابسته بود که از آب آن بهره می‌بردند.',
  [['آب با چه نیرویی حرکت می‌کرد؟','گرانش','پمپ','باد'],['چرا تبخیر کم بود؟','مسیر زیرزمینی بود','آب سرد بود','تونل کوتاه بود'],['کدام کاربرد چاه‌های میانی نیست؟','ذخیرهٔ غلات','رساندن هوا','تعمیر تونل']]]];
+const TEXTS2=[
+['امیر دوچرخه‌ای داشت که زنجیرش مدام می‌افتاد. پدرش به او نشان داد چطور زنجیر را تمیز و روغن‌کاری کند. امیر روز جمعه خودش این کار را انجام داد. دست‌هایش سیاه شد، اما دوچرخه بی‌صدا و روان حرکت کرد. عصر همان روز به دوستش نیما هم کمک کرد.',
+ [['مشکل دوچرخه چه بود؟','افتادن زنجیر','پنچری','خرابی ترمز'],['چه کسی به امیر یاد داد؟','پدرش','نیما','معلمش'],['امیر کی کار را انجام داد؟','جمعه','شنبه','دوشنبه']]],
+['لاک‌پشت‌های دریایی بیشتر عمر خود را در آب می‌گذرانند، اما ماده‌ها برای تخم‌گذاری به ساحل می‌آیند. آن‌ها گودالی در شن می‌کنند، تخم‌ها را می‌پوشانند و به دریا برمی‌گردند. دمای شن بر جنسیت بچه‌لاک‌پشت‌ها اثر می‌گذارد. بچه‌ها پس از بیرون آمدن از تخم، خودشان را به آب می‌رسانند.',
+ [['تخم‌ها کجا گذاشته می‌شوند؟','در شن ساحل','روی صخره','ته دریا'],['دمای شن بر چه اثر دارد؟','جنسیت','رنگ چشم','تعداد تخم'],['پس از تخم‌گذاری مادر چه می‌کند؟','به دریا برمی‌گردد','کنار تخم‌ها می‌ماند','لانهٔ دیگری می‌سازد']]],
+['توجه انسان محدود است. وقتی گمان می‌کنیم دو کار فکری را هم‌زمان انجام می‌دهیم، ذهن اغلب میان آن‌ها جابه‌جا می‌شود. هر جابه‌جایی اندکی زمان می‌گیرد و احتمال خطا را بالا می‌برد. برای همین، کنار گذاشتن تلفن هنگام مطالعه می‌تواند کمک کند. کار کردن در بازه‌های مشخص با استراحت کوتاه نیز برای بسیاری مفید است.',
+ [['ذهن هنگام دو کار فکری چه می‌کند؟','میان آن‌ها جابه‌جا می‌شود','دو برابر می‌شود','خاموش می‌شود'],['پیامد جابه‌جایی چیست؟','خطای بیشتر','سرعت بیشتر','حافظهٔ قوی‌تر'],['چه چیزی پیشنهاد شده؟','کنار گذاشتن تلفن','مطالعهٔ بی‌وقفه','انجام چند کار']]],
+['پیش از رواج چاپ، کتاب‌ها با دست رونویسی می‌شدند و تهیهٔ هر نسخه ممکن بود ماه‌ها زمان ببرد. از این رو کتاب کمیاب و گران بود. کاتبان گاهی ناخواسته واژه‌ای را جا می‌انداختند یا تغییر می‌دادند، و به همین دلیل نسخه‌های یک اثر با هم تفاوت پیدا می‌کرد. پژوهشگران امروزی با مقایسهٔ نسخه‌ها می‌کوشند متنی نزدیک‌تر به نوشتهٔ اصلی فراهم کنند. به این کار تصحیح متن می‌گویند. قدمت یک نسخه اهمیت دارد، اما به تنهایی درستی آن را تضمین نمی‌کند.',
+ [['چرا کتاب گران بود؟','رونویسی زمان‌بر بود','کاغذ نبود','خواننده زیاد نبود'],['مقایسهٔ نسخه‌ها چه نام دارد؟','تصحیح متن','ترجمه','صحافی'],['دربارهٔ قدمت چه گفته شد؟','تضمین درستی نیست','تنها معیار است','اهمیتی ندارد']]]];
 data.read=data.read||[];data.un.text=data.un.text||0;
 function reading(level){
- const l=level??data.un.text,[text,qs]=TEXTS[l],box=$('rd');
+ const l=level??data.un.text,seen=data.read.filter(x=>x.l===l).length,[text,qs]=(seen%2?TEXTS2:TEXTS)[l],box=$('rd');
  const hist=data.read.slice(-5).reverse().map(x=>names[x.l]+': '+fa(x.w)+' واژه در دقیقه، درک '+fa(x.c)+' از ۳').join('<br>');
  box.innerHTML='<p>متن را با سرعتی بخوانید که بفهمید. قبولی: دست‌کم ۲ پاسخ درست.</p><select>'+names.slice(0,data.un.text+1).map((n,i)=>`<option value="${i}">${n}</option>`).join('')+'</select><p><button class="go">نمایش متن</button></p><p><small>'+hist+'</small></p>';
  const sel=box.querySelector('select');sel.value=l;sel.onchange=()=>reading(+sel.value);
@@ -560,7 +677,7 @@ function reading(level){
    const w=Math.round(text.split(/\s+/).length*60000/Math.max(1000,Date.now()-t0));let i=0,c=0;
    (function ask(){
     if(i===3){
-     const reread=data.read.some(x=>x.l===l);
+     const reread=seen>=2;
      data.read.push({l,w,c,d:Date.now()});if(c>=2&&l===data.un.text&&l<3)data.un.text++;save();reading(l);
      box.insertAdjacentHTML('afterbegin',`<p><b>سرعت: ${fa(w)} واژه در دقیقه، درک: ${fa(c)} از ۳${reread?' (متن تکراری است، سرعت ممکن است بیشتر از واقعیت باشد)':''}</b></p>`);return;
     }
@@ -571,6 +688,50 @@ function reading(level){
  };
 }
 reading();
+let errs=[],t0=Date.now();
+document.addEventListener('click',e=>{if(e.target.textContent==='شروع'){errs=[];t0=Date.now()}},true);
+function note(list){list.forEach(m=>{
+ const el=m.target,memo=key==='memory'||key==='order';
+ if(m.type==='attributes'?!memo&&el.classList.contains('no'):el.id==='msg'&&el.textContent.startsWith('نادرست'))errs.push(Date.now())})}
+const obs=new MutationObserver(note);
+obs.observe($('board'),{subtree:true,attributes:true,attributeFilter:['class']});
+obs.observe($('msg'),{childList:true});
+const prevFinish=finish;
+finish=function(score,...rest){
+ note(obs.takeRecords());
+ const mid=(t0+Date.now())/2,e=errs.length,late=errs.filter(t=>t>mid).length;
+ prevFinish(score,...rest);
+ Object.assign(data.log[data.log.length-1],{e,late,n:score});errs=[];save();pattern();
+};
+data.mood=data.mood||{};
+const day=d=>new Date(d).toDateString();
+function pattern(){
+ const box=$('pat'),m=data.mood[day(Date.now())]||{},out=[];
+ const sel=(k,q,o)=>`<label>${q}<select data-k="${k}"><option value="">—</option>${o.map((x,i)=>`<option value="${i}"${m[k]===i?' selected':''}>${x}</option>`).join('')}</select></label>`;
+ const a=data.log.filter(x=>x.e!==undefined).slice(-60),sum=(l,f)=>l.reduce((s,x)=>s+f(x),0);
+ if(a.length<8)out.push('برای دیدن الگو دست‌کم ۸ تمرین لازم است؛ تا حالا '+fa(a.length)+' تمرین ثبت شده.');
+ else{
+  const E=sum(a,x=>x.e),rate=E/Math.max(1,E+sum(a,x=>x.n)),sc=mean(a);
+  out.push('<b>سبک پاسخ:</b> '+(rate>.2?'در این تمرین‌ها سرعت بر دقت غلبه داشته است. کمی آهسته‌تر پاسخ دهید.':rate<.08&&sc<70?'دقیق ولی آرام پاسخ داده‌اید. کم‌کم سرعت را بالا ببرید.':'سرعت و دقت نسبتاً متعادل بوده است.'));
+  if(E>=10){const r=sum(a,x=>x.late)/E;out.push('<b>خستگی:</b> '+(r>.62?'خطاها بیشتر در نیمهٔ دوم رخ داده‌اند. جلسه‌های کوتاه‌تر را امتحان کنید.':r<.38?'خطاها بیشتر در شروع رخ داده‌اند. یک دور گرم‌کردن کمک می‌کند.':'خطاها در طول تمرین تقریباً یکنواخت بوده‌اند.'))}
+  const g={};a.forEach(x=>(g[x.k+x.l]=g[x.k+x.l]||[]).push(x));
+  const dev=Object.values(g).filter(l=>l.length>1).flatMap(l=>l.map(x=>Math.abs(x.s-mean(l))));
+  if(dev.length>5){const d=sum(dev,x=>x)/dev.length;out.push('<b>ثبات:</b> '+(d>15?'نتایج یک تمرین نوسان زیادی داشته‌اند.':'نتایج یک تمرین نسبتاً پایدار بوده‌اند.'))}
+  const compare=(title,A,B,na,nb)=>{if(A.length<4||B.length<4)return;const d=mean(A)-mean(B);out.push('<b>'+title+':</b> '+(Math.abs(d)<8?'تفاوت روشنی دیده نمی‌شود.':'امتیاز در '+(d>0?na:nb)+' حدود '+fa(Math.abs(d))+' واحد بالاتر بوده است.'))};
+  const hr=x=>new Date(x.d).getHours();
+  compare('ساعت تمرین',a.filter(x=>hr(x)>=5&&hr(x)<14),a.filter(x=>hr(x)<5||hr(x)>=14),'صبح تا ظهر','بعدازظهر و شب');
+  [['sl','خواب','روزهای خوش‌خواب','روزهای کم‌خواب'],['st','آرامش','روزهای آرام','روزهای پراسترس'],['en','سرحالی','روزهای سرحال','روزهای خسته']].forEach(([k,t,g1,g2])=>{
+   const f=v=>a.filter(x=>data.mood[day(x.d)]?.[k]===v);compare(t,f(2),f(0),g1,g2)});
+ }
+ box.innerHTML='<p>حال امروز:</p><div class="row">'+sel('sl','خواب',['کم','متوسط','خوب'])+sel('st','استرس',['زیاد','متوسط','کم'])+sel('en','انرژی',['خسته','معمولی','سرحال'])+'</div>'+out.map(x=>'<p>'+x+'</p>').join('')+'<p><small>این‌ها مشاهدهٔ الگو از داده‌های خود شما هستند، نه تشخیص یا آزمون روان‌شناختی. تفاوت‌ها ممکن است از نوع تمرین هم باشد.</small></p>';
+ box.querySelectorAll('select').forEach(s=>s.onchange=()=>{const d=day(Date.now());data.mood[d]={...data.mood[d]};if(s.value==='')delete data.mood[d][s.dataset.k];else data.mood[d][s.dataset.k]=+s.value;save();pattern()});
+}
+pattern();
+function installed(yes){$('inst').hidden=yes;$('mine').hidden=!yes}
+$('mine').onclick=()=>{const d=$('pat').parentElement;d.open=true;d.scrollIntoView({behavior:'smooth'})};
+installed((typeof matchMedia==='function'&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true||!!data.installed);
+addEventListener('appinstalled',()=>{data.installed=true;save();installed(true)});
+addEventListener('beforeinstallprompt',()=>{data.installed=false;save();installed(false)});
 </script>
 </body>
 </html>
