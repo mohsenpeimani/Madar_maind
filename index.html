@@ -42,6 +42,7 @@ details{background:var(--card);border-radius:12px;padding:8px 14px;margin:8px 0}
 summary{font-weight:800;cursor:pointer}
 svg.chart{width:100%;height:90px}
 .pr{font-size:clamp(18px,5.5vw,28px);font-weight:800;text-align:center;padding:0 16px}
+html[lang=en] #center,html[lang=en] .gr,html[lang=en] #center .pr{direction:ltr}
 </style>
 </head>
 <body>
@@ -57,7 +58,7 @@ svg.chart{width:100%;height:90px}
 </div>
 <div class="row">
 <label>سطح<select id="lv"></select></label>
-<label><span id="tl"></span><input id="time" type="number"></label>
+<label><span id="tl"></span><input id="time" type="text" inputmode="numeric"></label>
 </div>
 <div id="stats"><span id="s1"></span><span id="s2"></span></div>
 <div id="board"><div id="rings"></div><div id="center"></div></div>
@@ -67,10 +68,12 @@ svg.chart{width:100%;height:90px}
 <details><summary>تحلیل و برنامهٔ من</summary><div id="coach"></div></details>
 <details><summary>پیشرفت این تمرین</summary><div id="prog"></div></details>
 <details><summary>هدف و آموزش</summary><div id="help"></div></details>
-<p style="text-align:center"><small>نسخهٔ ۱۴</small></p>
+<p style="text-align:center"><label>🌐 <select id="lang" aria-label="Language" style="display:inline-block;width:auto"></select></label><br><small>v18</small></p>
 </main>
 <script>
-const $=i=>document.getElementById(i), fa=n=>Number(n).toLocaleString('fa-IR',{useGrouping:false});
+const $=i=>document.getElementById(i), fa=n=>Number(n).toLocaleString(LOC,{useGrouping:false});
+var LOC='fa-IR';
+const tv=()=>+$('time').value.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 const names=['ابتدایی','متوسط','پیشرفته','حرفه‌ای'];
 const EX={
 orbit:{cat:'focus',name:'مدار اعداد',label:'زمان (ثانیه)',min:20,max:300,
@@ -117,7 +120,7 @@ function setup(level){
  $('lv').innerHTML=names.slice(0,top+1).map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('');
  $('lv').value=level??top;
  $('tl').textContent=E.label;Object.assign($('time'),{min:E.min,max:E.max,value:L().t});
- lockCats();$('help').innerHTML=E.help;const A=adapt(key,+$('lv').value);$('time').value=A.v;$('tl').textContent=E.label+A.note;coach();$('msg').textContent='';idle();progress();
+ lockCats();$('help').innerHTML=E.help;const A=adapt(key,+$('lv').value);$('time').value=fa(A.v);$('tl').textContent=E.label+A.note;coach();$('msg').textContent='';idle();progress();
 }
 function idle(){
  $('board').classList.remove('sq');$('rings').innerHTML='';$('s1').textContent='';$('s2').textContent='';
@@ -126,12 +129,12 @@ function idle(){
 }
 function start(){
  stop();const E=EX[key];
- const t=Math.min(E.max,Math.max(E.min,+$('time').value||L().t));$('time').value=t;$('msg').textContent='';
+ const t=Math.min(E.max,Math.max(E.min,tv()||L().t));$('time').value=fa(t);$('msg').textContent='';
  EX[key].run?EX[key].run(t):({orbit,flash,stroop,hunt,memory,calc,odd,word,order,compare})[key](t);
 }
 function finish(score,total,value,pass,text){
  const i=+$('lv').value;
- data.log.push({k:key,l:i,s:Math.round(score/total*100),v:value,t:+$('time').value,d:Date.now()});data.log=data.log.slice(-2000);
+ data.log.push({k:key,l:i,s:Math.round(score/total*100),v:value,t:tv(),d:Date.now()});data.log=data.log.slice(-2000);
  if(pass&&i===3)data.done[key]=true;
  const open=pass&&i===data.un[key]&&i<3;if(open)data.un[key]++;
  save();setup(i);
@@ -378,7 +381,7 @@ function progress(){
  const avg=x=>Math.round(x.reduce((s,y)=>s+y.s,0)/x.length);
  const diff=a.length>1?a[a.length-1].s-a[0].s:0;
  $('prog').innerHTML=`<p>تعداد تمرین: ${fa(a.length)}<br>بهترین امتیاز: ${fa(Math.max(...a.map(x=>x.s)))}٪<br>میانگین: ${fa(avg(a))}٪<br>تغییر از اولین تمرین: ${fa(Math.abs(diff))} واحد ${diff<0?'کاهش':'افزایش'}</p><svg class="chart" viewBox="0 0 240 90" preserveAspectRatio="none" style="direction:ltr">${last.map((x,j)=>`<rect x="${j*20+3}" y="${88-x.s*.85}" width="14" height="${x.s*.85+2}" fill="var(--teal)"/>`).join('')}</svg>`+
- '<p>'+a.slice(-5).reverse().map(x=>new Date(x.d).toLocaleDateString('fa-IR')+': '+fa(x.s)+'٪، '+(EX[key].label.startsWith('مدت')?'نمایش '+fa(x.v):fa(x.v)+' ثانیه')).join('<br>')+'</p>';
+ '<p>'+a.slice(-5).reverse().map(x=>new Date(x.d).toLocaleDateString(LOC)+': '+fa(x.s)+'٪، '+(EX[key].label.startsWith('مدت')?'نمایش '+fa(x.v):fa(x.v)+' ثانیه')).join('<br>')+'</p>';
 }
 function list(){fill();setup()}
 function fill(){$('ex').innerHTML=Object.entries(EX).filter(([k,e])=>e.cat===$('cat').value).map(([k,e])=>`<option value="${k}">${e.name}</option>`).join('')}
@@ -574,10 +577,9 @@ function quiz(gen,fl,v){
   const [q,a,s]=gen(l),right=a[0];
   $('s1').textContent='درست: '+fa(ok)+(fl?' | دور '+fa(all+1):' از '+fa(need));
   const show=()=>{
-   $('center').innerHTML=`<div class="pr">${q}</div><div class="ch">${sh([...new Set(a)]).map(x=>`<button>${x}</button>`).join('')}</div>`;
-   const good=document.createElement('button');good.innerHTML=right;
+   $('center').innerHTML=`<div class="pr">${q}</div><div class="ch">${sh([...new Set(a)]).map(x=>`<button${x===right?' data-r':''}>${x}</button>`).join('')}</div>`;
    $('center').querySelectorAll('button').forEach(b=>b.onclick=()=>{
-    all++;const win=b.innerHTML===good.innerHTML;if(win)ok++;$('msg').textContent=win?'درست':'نادرست';
+    all++;const win=b.hasAttribute('data-r');if(win)ok++;$('msg').textContent=win?'درست':'نادرست';
     if(fl?all===10:ok>=need)end(fl?0:used());else ask();
    });
   };
@@ -624,7 +626,7 @@ function coach(){
   if(l&&a.length>1&&mean(a)<50)l--;
   return{k,l,why:!i.n?'این مهارت هنوز سنجیده نشده':i.d<-5?'اخیراً افت داشته':'از ضعیف‌ترین مهارت‌های فعلی شماست'};
  });
- const days={};data.log.forEach(x=>{const d=new Date(x.d).toLocaleDateString('fa-IR',{month:'numeric',day:'numeric'});(days[d]=days[d]||[]).push(x)});
+ const days={};data.log.forEach(x=>{const d=new Date(x.d).toLocaleDateString(LOC,{month:'numeric',day:'numeric'});(days[d]=days[d]||[]).push(x)});
  const last=Object.entries(days).slice(-10);
  PLAN=plan;
  $('coach').innerHTML='<p><b>برنامهٔ پیشنهادی امروز</b></p>'+
@@ -667,7 +669,7 @@ const TEXTS2=[
  [['چرا کتاب گران بود؟','رونویسی زمان‌بر بود','کاغذ نبود','خواننده زیاد نبود'],['مقایسهٔ نسخه‌ها چه نام دارد؟','تصحیح متن','ترجمه','صحافی'],['دربارهٔ قدمت چه گفته شد؟','تضمین درستی نیست','تنها معیار است','اهمیتی ندارد']]]];
 data.read=data.read||[];data.un.text=data.un.text||0;
 function reading(level){
- const l=level??data.un.text,seen=data.read.filter(x=>x.l===l).length,[text,qs]=(seen%2?TEXTS2:TEXTS)[l],box=$('rd');
+ const l=level??data.un.text,seen=data.read.filter(x=>x.l===l).length,[text,qs]=(document.documentElement.lang==='en'?TEXTS_EN:seen%2?TEXTS2:TEXTS)[l],box=$('rd');
  const hist=data.read.slice(-5).reverse().map(x=>names[x.l]+': '+fa(x.w)+' واژه در دقیقه، درک '+fa(x.c)+' از ۳').join('<br>');
  box.innerHTML='<p>متن را با سرعتی بخوانید که بفهمید. قبولی: دست‌کم ۲ پاسخ درست.</p><select>'+names.slice(0,data.un.text+1).map((n,i)=>`<option value="${i}">${n}</option>`).join('')+'</select><p><button class="go">نمایش متن</button></p><p><small>'+hist+'</small></p>';
  const sel=box.querySelector('select');sel.value=l;sel.onchange=()=>reading(+sel.value);
@@ -689,7 +691,7 @@ function reading(level){
 }
 reading();
 let errs=[],t0=Date.now();
-document.addEventListener('click',e=>{if(e.target.textContent==='شروع'){errs=[];t0=Date.now()}},true);
+document.addEventListener('click',e=>{if(e.target.matches('#center>.go')&&!$('s1').textContent){errs=[];t0=Date.now()}},true);
 function note(list){list.forEach(m=>{
  const el=m.target,memo=key==='memory'||key==='order';
  if(m.type==='attributes'?!memo&&el.classList.contains('no'):el.id==='msg'&&el.textContent.startsWith('نادرست'))errs.push(Date.now())})}
@@ -732,6 +734,88 @@ $('mine').onclick=()=>{const d=$('pat').parentElement;d.open=true;d.scrollIntoVi
 installed((typeof matchMedia==='function'&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true||!!data.installed);
 addEventListener('appinstalled',()=>{data.installed=true;save();installed(true)});
 addEventListener('beforeinstallprompt',()=>{data.installed=false;save();installed(false)});
+const KEYS='مدار ذهن|نوع تمرین|تمرین|سطح|زمان (ثانیه)|مدت نمایش (هزارم ثانیه)|شروع|تمرین امروز|نصب|الگوی من|تمرکز و دقت|تندخوانی|حافظه|محاسبهٔ ذهنی|منطق|ادراک دیداری|زبان و واژه|انعطاف ذهنی|انگلیسی|ریاضی روزمره|رمزگشایی|دانش عمومی|ابتدایی|متوسط|پیشرفته|حرفه‌ای|هدف و آموزش|پیشرفت این تمرین|خواندن متن و درک مطلب|تحلیل و برنامهٔ من|درست|نادرست'.split('|');
+const LANG={
+fa:['فارسی',''],
+en:['English','Mind Orbit|Category|Exercise|Level|Time (s)|Display time (ms)|Start|Today’s training|Install|My pattern|Focus|Speed reading|Memory|Mental math|Logic|Visual perception|Language|Flexibility|English|Everyday math|Decoding|General knowledge|Beginner|Intermediate|Advanced|Expert|Goal and guide|Exercise progress|Reading comprehension|Analysis and plan|Correct|Wrong'],
+ar:['العربية','مدار الذهن|النوع|التمرين|المستوى|الوقت (ثانية)|مدة العرض (مللي ثانية)|ابدأ|تدريب اليوم|تثبيت|نمطي|التركيز|القراءة السريعة|الذاكرة|الحساب الذهني|المنطق|الإدراك البصري|اللغة|المرونة|الإنجليزية|رياضيات يومية|فك الشفرة|معلومات عامة|مبتدئ|متوسط|متقدم|محترف|الهدف والشرح|تقدم التمرين|فهم القراءة|التحليل والخطة|صحيح|خطأ'],
+tr:['Türkçe','Zihin Yörüngesi|Kategori|Egzersiz|Seviye|Süre (sn)|Gösterim süresi (ms)|Başla|Günün çalışması|Yükle|Örüntüm|Odaklanma|Hızlı okuma|Bellek|Zihinden hesap|Mantık|Görsel algı|Dil|Esneklik|İngilizce|Günlük matematik|Şifre çözme|Genel kültür|Başlangıç|Orta|İleri|Uzman|Amaç ve kılavuz|Egzersiz gelişimi|Okuduğunu anlama|Analiz ve plan|Doğru|Yanlış'],
+ur:['اردو','ذہنی مدار|قسم|مشق|سطح|وقت (سیکنڈ)|دکھانے کا وقت (ملی سیکنڈ)|شروع کریں|آج کی مشق|انسٹال|میرا انداز|توجہ|تیز مطالعہ|یادداشت|ذہنی حساب|منطق|بصری ادراک|زبان|ذہنی لچک|انگریزی|روزمرہ ریاضی|رمز کشائی|عام معلومات|ابتدائی|درمیانی|اعلیٰ|ماہر|مقصد اور رہنمائی|مشق کی ترقی|متن فہمی|تجزیہ اور منصوبہ|درست|غلط'],
+fr:['Français','Orbite mentale|Catégorie|Exercice|Niveau|Temps (s)|Durée d’affichage (ms)|Démarrer|Séance du jour|Installer|Mon profil|Concentration|Lecture rapide|Mémoire|Calcul mental|Logique|Perception visuelle|Langage|Flexibilité|Anglais|Maths du quotidien|Décodage|Culture générale|Débutant|Intermédiaire|Avancé|Expert|Objectif et guide|Progrès de l’exercice|Compréhension écrite|Analyse et plan|Juste|Faux'],
+de:['Deutsch','Gedankenorbit|Kategorie|Übung|Stufe|Zeit (s)|Anzeigedauer (ms)|Start|Heutiges Training|Installieren|Mein Muster|Konzentration|Schnelllesen|Gedächtnis|Kopfrechnen|Logik|Sehwahrnehmung|Sprache|Flexibilität|Englisch|Alltagsrechnen|Entschlüsseln|Allgemeinwissen|Anfänger|Mittel|Fortgeschritten|Experte|Ziel und Anleitung|Übungsfortschritt|Leseverständnis|Analyse und Plan|Richtig|Falsch'],
+es:['Español','Órbita mental|Categoría|Ejercicio|Nivel|Tiempo (s)|Tiempo de muestra (ms)|Empezar|Entrenamiento de hoy|Instalar|Mi patrón|Concentración|Lectura rápida|Memoria|Cálculo mental|Lógica|Percepción visual|Lenguaje|Flexibilidad|Inglés|Matemáticas diarias|Descifrado|Cultura general|Principiante|Intermedio|Avanzado|Experto|Objetivo y guía|Progreso del ejercicio|Comprensión lectora|Análisis y plan|Correcto|Incorrecto'],
+ru:['Русский','Орбита ума|Категория|Упражнение|Уровень|Время (с)|Время показа (мс)|Старт|Тренировка дня|Установить|Мой профиль|Внимание|Скорочтение|Память|Устный счёт|Логика|Зрительное восприятие|Язык|Гибкость|Английский|Бытовая математика|Шифры|Эрудиция|Начальный|Средний|Продвинутый|Эксперт|Цель и инструкция|Прогресс упражнения|Понимание текста|Анализ и план|Верно|Неверно'],
+zh:['中文','思维轨道|类别|练习|级别|时间（秒）|显示时间（毫秒）|开始|今日训练|安装|我的模式|专注力|速读|记忆力|心算|逻辑|视觉感知|语言|灵活性|英语|生活数学|解码|常识|入门|中级|高级|专家|目标与说明|练习进度|阅读理解|分析与计划|正确|错误']};
+let lang='fa';try{lang=localStorage.getItem('madar-lang')||'fa'}catch(e){}
+if(!LANG[lang])lang='fa';
+const HOW={
+focus:'Number Orbits:Tap the numbers in order from 1;Color Words:Choose the ink color, not the word;Odd One:Tap the one that differs;Largest Number:Tap the largest;Smallest Number:Tap the smallest;Star Count:Count the stars;Middle Arrow:Report only the middle arrow;Missing Number:Find the number not listed;Repeated Number:Find the number shown twice;Opposite Way:Choose the opposite direction',
+read:'Number Flash:Read the number at a glance, then type it;Word Hunt:Tap every copy of the target word;Word Flash:Pick the text you saw;Synonyms:Pick the synonym;Antonyms:Pick the opposite;Letter Count:Count the letters;Scrambled Word:Rebuild the word;Missing Letter:Find the missing letter;Odd Word:Find the word from another group;Sentence Flash:Pick the sentence you saw',
+mem:'Lit Squares:Remember the lit squares and tap them;Square Order:Tap the squares in the same order;Reversed Digits:Pick the number reversed;Which Was Shown:Pick a number you saw;Which Was Not:Pick the number you did not see;Letter String:Pick the same letters;Symbol String:Pick the same order;Symbol Place:Remember each symbol’s position;Mental Sum:Add the digits you saw;Symbol and Number:Remember each symbol’s number',
+math:'Lightning Math:Choose the result;Which Is Bigger:Compare the two expressions;Blank Number:Find the missing number;Missing Sign:Choose the right operator;Quick Division:Find the quotient;Percent:Find the percentage;Double and Half:Double or halve the number;Squares:Square the number;Average:Find the average;Remainder:Find the remainder',
+logic:'Adding Sequence:Find the next number;Multiplying Sequence:Find the next number;Sum of Two:Each number is the sum of the two before;Interleaved:Two sequences are mixed;Who Is Taller:Draw a conclusion from two facts;Weekday:Find the day;Clock Math:Find the later time;Symbol Pattern:Find the next symbol;Word Analogies:Complete the same relation;Alphabet Jumps:Find the next letter',
+vis:'Exact Match:Tap the identical option;Rotate Arrow:Rotate the arrow in your mind;Mirror Image:Pick the image in a vertical mirror;Which Is More:Tap the most frequent symbol;Shape Count:Count the shape;Absent Shape:Tap the shape not shown;Star Position:Remember where the star was;Longest Line:Find the longest line;Symmetry:Tap the symmetric string;Clock Reading:Read the clock',
+lang:'Broken Plurals:Pick the plural;Singulars:Pick the singular;Proverbs:Complete the proverb;Alphabet Order:Which comes first;First Letter:Find a word with the letter;Word Family:Pick the related word;Spelling:Pick the correct spelling;Compound Words:Complete the compound;Word Category:Name the category;Rhymes:Pick a matching ending',
+flex:'Odd or Even:Decide quickly;Changing Rule:🔵 means larger, 🔴 means smaller;Color or Shape:Follow the instruction;True or False:Check the equation;Go or Wait:🟢 go, 🔴 wait; ✋ reverses it;Meaning or Place:Answer the word’s meaning or position;Colored Arrow:🔵 same way, 🔴 opposite;Real Size:Which animal is bigger in real life;How Many:Count the digits, ignore their value;Two Rules:Does the number meet both rules',
+en:'Meaning:Pick the Persian meaning;To English:Pick the English word;Colors:Name the color;Animals:Name the animal;Opposites:Pick the opposite;Plurals:Pick the plural;Numbers:Read the number word;Calendar Words:Pick the meaning;English Spelling:Pick the correct spelling;Gap Letter:Pick the missing letter',
+life:'Change:Find the change;Shopping Total:Find the total;Discount:Find the final price;Duration:Find the minutes between;Meters:Convert the unit;Kilograms:Convert the unit;Split the Bill:Find each share;Hours to Minutes:Convert to minutes;Distance:Find the distance;Best Deal:Pick the lower unit price',
+code:'Letter to Number:Find its place in the alphabet;Number to Letter:Find the letter;Symbol Code:Decode with the key;Number Code:Swap letters for digits;Letter Shift:Move each letter one forward;Backward Word:Find the original word;Symbol Sum:Add the symbol values;Arrow Commands:↑ adds 2, ↓ subtracts 1;Nth Letter:Find the letter;Two-Step Code:Double, then add',
+know:'Capitals:Pick the capital;Continents:Pick the continent;Organs:Pick the function;Units:Pick the unit;Scientists:Pick the name;Classic Books:Pick the author;Planets:Identify the planet;Chemistry:Pick the symbol;Months:Give the month number;Month Length:Give the number of days'};
+const EN=Object.fromEntries(`پیدا کن: #=Find: #|زمان: #=Time: #|کامل شد=Complete|درست: #=Correct: #|درست: # از #=Correct: # of #|دور # از #=Round # of #|ثبت=Submit|خطا: #.=Errors: #.|# پاسخ درست از #.=# correct of #.|# پاسخ درست از هدف #؛=# correct of target #;|# دور درست از #.=# rounds correct of #.|آفرین!=Well done!|همه در # ثانیه پیدا شد.=All found in # s.|زمان تمام شد: # از #.=Time’s up: # of #.|سطح بعدی باز شد؛=Next level unlocked;|از فهرست «سطح» انتخابش کنید.=choose it in the Level list.|تمرین بعدی=Next exercise|نوبت شما=Your turn|اولی=First|برابر=Equal|دومی=Second|اولی:=First:|دومی:=Second:|بالا=Up|راست=Right|پایین=Down|چپ=Left|قرمز=Red|آبی=Blue|سبز=Green|نارنجی=Orange|بنفش=Purple|صورتی=Pink|دایره=Circle|مربع=Square|رنگ؟=Color?|شکل؟=Shape?|معنی؟=Meaning?|جا؟=Place?|بله=Yes|خیر=No|بزن=Go|صبر=Wait|زوج=Even|فرد=Odd|شنبه=Saturday|یکشنبه=Sunday|دوشنبه=Monday|سه‌شنبه=Tuesday|چهارشنبه=Wednesday|پنجشنبه=Thursday|جمعه=Friday|بزرگ‌ترین؟=Largest?|کوچک‌ترین؟=Smallest?|چند ★؟=How many ★?|از # تا #، کدام نیست؟=From # to #, which is missing?|کدام بود؟=Which was it?|کدام بود=Which was it?|کدام نبود؟=Which was not shown?|وارونه؟=Reversed?|مجموع؟=Sum?|نماد شمارهٔ # از راست؟=Symbol number # from the left?|کدام بیشتر است؟=Which appears most?|کدام نیست؟=Which is missing?|بلندترین خط؟=Longest line?|کدام متقارن است؟=Which is symmetric?|# درجه در جهت ساعت=# degrees clockwise|امروز=Today is|# روز بعد؟=# days later?|ساعت # است. # ساعت بعد؟=It is # o’clock. # hours later?|کدام به‌صرفه‌تر است؟=Which is the better deal?|# تا # هزار=# for # thousand|زوج و بیشتر از #؟=Even and above #?|کدام بزرگ‌تر است؟=Which is bigger?|مورچه=Ant|موش=Mouse|گربه=Cat|گوسفند=Sheep|اسب=Horse|فیل=Elephant`.split('|').map(x=>x.split('=')));
+EN['درست: # | دور #']='Correct: # | Round #';
+const PERSIAN=/^(word|read\d|lang\d|en\d|code[0-57]|logic[489]|mem3|hunt)$/;
+Object.entries(HOW).forEach(([cat,str])=>{
+ const ks=Object.keys(EX).filter(k=>EX[k].cat===cat);
+ str.split(/;(?=[^;:]+:)/).forEach((x,i)=>{const k=ks[i],c=x.indexOf(':');if(!k)return;EX[k].how=x.slice(c+1);EN[EX[k].name]=x.slice(0,c)+(PERSIAN.test(k)?' (Persian content)':'')});
+});
+const P=`برنامهٔ پیشنهادی امروز=Today's suggested plan|وضعیت مهارت‌ها=Skill status|میانگین امتیاز در روزهای تمرین=Average score by training day|امتیازها پیشرفت شما در همین تمرین‌ها را نشان می‌دهند و سنجش روان‌شناختی نیستند.=Scores show progress in these exercises only; this is not a psychological assessment.|این مهارت هنوز سنجیده نشده=Not measured yet|اخیراً افت داشته=Recently declined|از ضعیف‌ترین مهارت‌های فعلی شماست=One of your weakest skills now|هنوز تمرین نشده است.=Not practised yet.|برای قضاوت، داده هنوز کم است.=Not enough data yet.|نیازمند تقویت=Needs work|رو به تسلط=Improving toward mastery|؛ روند رو به رشد=; rising|؛ افت اخیر، شاید از خستگی یا سخت‌تر شدن سطح=; recent dip, perhaps fatigue or a harder level|؛ روند ثابت=; steady|هنوز نتیجه‌ای برای این سطح ثبت نشده است.=No results for this level yet.|تعداد تمرین:=Sessions:|بهترین امتیاز:=Best score:|میانگین:=Average:|تغییر از اولین تمرین:=Change since first session:|واحد کاهش=points down|واحد افزایش=points up|ثانیه=s|نمایش متن=Show text|نمایش=display|حال امروز:=How are you today?|خواب=Sleep|استرس=Stress|انرژی=Energy|کم=Low|خوب=Good|زیاد=High|خسته=Tired|معمولی=Normal|سرحال=Fresh|برای دیدن الگو دست‌کم ۸ تمرین لازم است؛ تا حالا=At least 8 sessions are needed; so far|تمرین ثبت شده.=sessions recorded.|سبک پاسخ:=Response style:|در این تمرین‌ها سرعت بر دقت غلبه داشته است. کمی آهسته‌تر پاسخ دهید.=Speed outweighed accuracy. Answer a little slower.|دقیق ولی آرام پاسخ داده‌اید. کم‌کم سرعت را بالا ببرید.=Accurate but slow. Build up speed gradually.|سرعت و دقت نسبتاً متعادل بوده است.=Speed and accuracy were fairly balanced.|خستگی:=Fatigue:|خطاها بیشتر در نیمهٔ دوم رخ داده‌اند. جلسه‌های کوتاه‌تر را امتحان کنید.=Errors came mostly in the second half. Try shorter sessions.|خطاها بیشتر در شروع رخ داده‌اند. یک دور گرم‌کردن کمک می‌کند.=Errors came mostly at the start. A warm-up round may help.|خطاها در طول تمرین تقریباً یکنواخت بوده‌اند.=Errors were spread evenly.|ثبات:=Consistency:|نتایج یک تمرین نوسان زیادی داشته‌اند.=Results for the same exercise varied a lot.|نتایج یک تمرین نسبتاً پایدار بوده‌اند.=Results were fairly stable.|ساعت تمرین:=Time of day:|آرامش:=Calm:|خواب:=Sleep:|سرحالی:=Energy:|تفاوت روشنی دیده نمی‌شود.=No clear difference.|امتیاز در =Scores on |صبح تا ظهر=mornings|بعدازظهر و شب=afternoons and nights|روزهای خوش‌خواب=well-rested days|روزهای کم‌خواب=short-sleep days|روزهای آرام=calm days|روزهای پراسترس=stressful days|روزهای سرحال=fresh days|روزهای خسته=tired days| حدود = were about | واحد بالاتر بوده است.= points higher.|این‌ها مشاهدهٔ الگو از داده‌های خود شما هستند، نه تشخیص یا آزمون روان‌شناختی. تفاوت‌ها ممکن است از نوع تمرین هم باشد.=These are patterns in your own data, not a diagnosis or test. Differences may also come from the exercise type.|متن را با سرعتی بخوانید که بفهمید. قبولی: دست‌کم ۲ پاسخ درست.=Read at a pace you can understand. Pass: at least 2 correct answers.|خواندم=Done reading|سرعت:=Speed:|واژه در دقیقه=words per minute|درک:=comprehension:|درک=comprehension|از ۳=of 3| (متن تکراری است، سرعت ممکن است بیشتر از واقعیت باشد)= (repeated text, speed may be inflated)|تمرین امروز تمام شد.=Today's training is complete.|(راهنما در «هدف و آموزش»)=(see Goal and guide)|در منوی مرورگر «افزودن به صفحهٔ اصلی» (Add to Home Screen) را بزنید.=Use “Add to Home Screen” in the browser menu.|مورد از=found of|نادرست؛=Wrong;|عدد=The number was| بود=|خودکار: آسان‌تر=auto: easier|خودکار: سخت‌تر=auto: harder|تمرین=Exercise| از = of |، =, |؛=;|٪=%`.split('|').map(x=>x.split('='));
+const TEXTS_EN=[
+['Every morning Mina watered the plant by her window. One day its leaves turned yellow. Her grandmother said that too much water can harm a plant just as drought can. From then on Mina touched the soil first and watered it only when it was dry. Two weeks later a new leaf appeared.',[['What color did the leaves turn?','Yellow','Brown','White'],['Who advised Mina?','Her grandmother','Her teacher','Her father'],['When did Mina water it?','When the soil was dry','Every morning','Once a month']]],
+['When a honeybee finds a good source of flowers, it returns to the hive and performs a movement known as the waggle dance. The direction of the dance shows the route relative to the sun, and its duration is linked to the distance. Other bees can then find the food without following a guide.',[['How does the bee share the news?','By dancing','By singing','By changing color'],['The direction is relative to what?','The sun','The hive door','The wind'],['What is linked to duration?','Distance','Number of flowers','Temperature']]],
+['Many people think that staying up the night before an exam gives them more time to learn. However, research shows that sleep plays an important part in making memories last. Too little sleep also weakens attention. Spreading study over several days with enough sleep usually works better than cramming all night.',[['What does sleep help with?','Keeping memories','Faster typing','Skipping review'],['What does too little sleep weaken?','Attention','Height','Appetite'],['What does the text suggest?','Spreading out study','Studying all night','Avoiding exams']]],
+['A qanat is an ancient system for bringing groundwater to the surface in dry regions. Builders dug a deep mother well on higher ground and then a gently sloping tunnel toward the fields. Gravity alone moved the water, so no pump was needed. Because most of the route was underground, little water evaporated. Regular shared maintenance kept it working.',[['What moved the water?','Gravity','Pumps','Wind'],['Why was evaporation low?','The route was underground','The water was salty','The tunnel was short'],['What kept it working?','Shared maintenance','Heavy rain','New pumps']]]];
+function translate(force){
+ if(lang==='fa'&&force!==true)return;
+ const list=LANG[lang][1].split('|'),dict=lang==='en'?{...EN}:{};
+ KEYS.forEach((k,i)=>{if(list[i])dict[k]=list[i]});
+ const one=s=>{const t=s.trim(),nums=t.match(/[0-9۰-۹٠-٩]+/g)||[],v=dict[t.replace(/[0-9۰-۹٠-٩]+/g,'#')];let i=0;return v?s.replace(t,v.replace(/#/g,()=>nums[i++])):s};
+ const all=lang==='en'?[...P,...Object.entries(EN).filter(([k])=>!k.includes('#')),...KEYS.map((k,i)=>[k,list[i]])].sort((a,b)=>b[0].length-a[0].length):[];
+ const exact=Object.fromEntries(all);
+ const phrases=s=>exact[s.trim()]?s.replace(s.trim(),exact[s.trim()]):all.reduce((t,[a,b])=>a.length>=4||/^[،؛٪ ]/.test(a)?t.split(a).join(b):t,s);
+ const w=document.createTreeWalker(document.querySelector('main'),4);let n;
+ while((n=w.nextNode())){
+  if(n.parentElement.closest('#help,#lang,.gr'))continue;
+  if(n._fa===undefined||n.nodeValue!==n._v)n._fa=n.nodeValue;
+  const v=lang==='fa'?n._fa:lang==='en'&&n.parentElement.closest('#coach,#pat,#prog,#rd,#msg,#tl')?phrases(n._fa.split(/( \(خودکار[^)]*\)|(?<=[.؛!])\s+)/).map(one).join('')):dict[n._fa.trim()]||n._fa.split(/( \(خودکار[^)]*\)|(?<=[.؛!])\s+)/).map(one).join('');
+  n._v=v;if(n.nodeValue!==v)n.nodeValue=v;
+ }
+ const h=$('help');
+ if(lang==='en'&&!h.querySelector('[data-en]')&&EX[key].how)h.innerHTML='<p data-en><b>How:</b> '+EX[key].how+'.</p><p><b>Pass:</b> reach the level’s target within the standard time or display time.</p>';
+}
+function setLang(x){
+ lang=x;try{localStorage.setItem('madar-lang',x)}catch(e){}
+ LOC={fa:'fa-IR',ur:'fa-IR',ar:'ar-EG'}[x]||'en';
+ document.documentElement.lang=x;document.documentElement.dir=['fa','ar','ur'].includes(x)?'rtl':'ltr';
+ $('lang').value=x;setup(+$('lv').value);reading();translate(true);
+}
+$('lang').innerHTML=Object.entries(LANG).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+$('lang').onchange=()=>setLang($('lang').value);
+new MutationObserver(translate).observe(document.querySelector('main'),{childList:true,subtree:true});
+const KNOW=[
+['Capital of?','Japan:Tokyo,Egypt:Cairo,France:Paris,Canada:Ottawa,Australia:Canberra,Brazil:Brasília|Italy:Rome,Turkey:Ankara,Spain:Madrid,Iraq:Baghdad,China:Beijing,Russia:Moscow|Norway:Oslo,Portugal:Lisbon,Cuba:Havana,Thailand:Bangkok,Peru:Lima,Kenya:Nairobi|Mongolia:Ulaanbaatar,New Zealand:Wellington,Morocco:Rabat,Finland:Helsinki,Uruguay:Montevideo,Uzbekistan:Tashkent'],
+['Which continent?','Kenya:Africa,Peru:South America,Norway:Europe,India:Asia,Mexico:North America,Fiji:Oceania|Nigeria:Africa,Chile:South America,Sweden:Europe,Vietnam:Asia,Cuba:North America,Samoa:Oceania|Ghana:Africa,Bolivia:South America,Slovenia:Europe,Myanmar:Asia,Panama:North America,Tonga:Oceania|Botswana:Africa,Suriname:South America,Moldova:Europe,Bhutan:Asia,Belize:North America,Vanuatu:Oceania'],
+['Main job?','Heart:pumps blood,Lungs:exchange gases,Kidneys:filter blood,Stomach:digests food,Brain:controls the body,Skin:covers the body|Eyes:sight,Ears:hearing and balance,Nose:smell,Tongue:taste,Teeth:chewing,Bones:support|Liver:makes bile,Small intestine:absorbs nutrients,Large intestine:absorbs water,Bone marrow:makes blood cells,Cerebellum:coordinates movement,Windpipe:carries air|Pancreas:releases insulin,Thyroid:regulates metabolism,Gallbladder:stores bile,Diaphragm:drives breathing,Adrenal glands:release adrenaline,Spleen:filters old red cells'],
+['SI unit?','Length:metre,Mass:kilogram,Time:second,Temperature:kelvin,Current:ampere,Force:newton|Area:square metre,Volume:cubic metre,Speed:metre per second,Amount:mole,Light intensity:candela,Density:kg per cubic metre|Energy:joule,Power:watt,Pressure:pascal,Frequency:hertz,Resistance:ohm,Voltage:volt|Charge:coulomb,Capacitance:farad,Magnetic flux:weber,Flux density:tesla,Inductance:henry,Conductance:siemens'],
+['Who?','Relativity:Einstein,Law of gravity:Newton,Penicillin:Fleming,Radium:Marie Curie,Natural selection:Darwin,Telephone patent:Bell|Sun-centred model:Copernicus,Smallpox vaccine:Jenner,Rabies vaccine:Pasteur,Buoyancy:Archimedes,Pea genetics:Mendel,X-rays:Röntgen|Periodic table:Mendeleev,Induction motor:Tesla,Electromagnetic induction:Faraday,Electron:Thomson,Planetary motion:Kepler,Psychoanalysis:Freud|Neutron:Chadwick,Electromagnetic equations:Maxwell,Uncertainty principle:Heisenberg,Atomic nucleus:Rutherford,Blood circulation:Harvey,Algebra treatise:al-Khwarizmi'],
+['Author?','Romeo and Juliet:Shakespeare,Oliver Twist:Dickens,The Odyssey:Homer,Don Quixote:Cervantes,War and Peace:Tolstoy,Shahnameh:Ferdowsi|Pride and Prejudice:Jane Austen,Les Misérables:Victor Hugo,Faust:Goethe,The Divine Comedy:Dante,Gulistan:Saadi,Moby-Dick:Melville|Crime and Punishment:Dostoevsky,Madame Bovary:Flaubert,Paradise Lost:Milton,The Canterbury Tales:Chaucer,Jane Eyre:Charlotte Brontë,Masnavi:Rumi|Middlemarch:George Eliot,Dead Souls:Gogol,Candide:Voltaire,The Aeneid:Virgil,Gulliver’s Travels:Swift,Wuthering Heights:Emily Brontë'],
+['Which planet?','Largest:Jupiter,Closest to the Sun:Mercury,The red planet:Mars,Famous rings:Saturn,Our home:Earth,Farthest:Neptune|Hottest:Venus,Smallest:Mercury,Great Red Spot:Jupiter,Spins on its side:Uranus,Very fast winds:Neptune,Least dense:Saturn|Moon Titan:Saturn,Moon Europa:Jupiter,Moon Triton:Neptune,Moon Phobos:Mars,Moon Titania:Uranus,The Moon:Earth|Olympus Mons:Mars,Shortest year:Mercury,Day longer than year:Venus,Moon Ganymede:Jupiter,Moon Enceladus:Saturn,Moon Miranda:Uranus'],
+['Symbol?','Water:H₂O,Gold:Au,Iron:Fe,Oxygen:O,Table salt:NaCl,Silver:Ag|Copper:Cu,Lead:Pb,Sodium:Na,Calcium:Ca,Helium:He,Carbon:C|Potassium:K,Tin:Sn,Mercury:Hg,Zinc:Zn,Magnesium:Mg,Sulfur:S|Tungsten:W,Antimony:Sb,Methane:CH₄,Ammonia:NH₃,Sulfuric acid:H₂SO₄,Quicklime:CaO']];
+const MONTHS='January,February,March,April,May,June,July,August,September,October,November,December'.split(',');
+const gens=KNOW.map(([q,str],i)=>{const all=str.split('|').map(t=>t.split(',').map(x=>x.split(':')));return l=>{const id='k'+i+l;if(!bags[id]||!bags[id].length)bags[id]=sh(all[l]);const p=bags[id].pop();return O(q+'<br><b>'+p[0]+'</b>',p[1],all[l].map(x=>x[1]))}});
+gens.push(()=>{const i=R(12);return O('Which month number is '+MONTHS[i]+'?',String(i+1),seq(12,j=>String(j+1)))},
+ ()=>{const i=R(12);return O('Days in '+MONTHS[i]+' (common year)?',String([31,28,31,30,31,30,31,31,30,31,30,31][i]),['28','29','30','31'])});
+gens.forEach((g,i)=>{const e=EX['know'+i],old=e.run;e.run=v=>lang==='en'?quiz(g,0,v):old(v)});
+setLang(lang);
 </script>
 </body>
 </html>
