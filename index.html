@@ -49,6 +49,7 @@ svg.chart{width:100%;height:90px}
 <svg width="44" height="44" viewBox="0 0 48 48" aria-label="لوگوی مدار ذهن"><g fill="none" stroke="var(--teal)" stroke-width="2.5"><circle cx="24" cy="24" r="21"/><circle cx="24" cy="24" r="12"/></g><circle cx="24" cy="24" r="5" fill="var(--gold)"/><circle cx="39" cy="9" r="5" fill="var(--gold)"/><circle cx="13" cy="29" r="4" fill="var(--teal)"/></svg>
 <h1>مدار ذهن</h1><button id="inst">نصب</button>
 </header>
+<p style="margin:8px 0"><button class="go" id="daily" style="width:100%">تمرین امروز</button></p>
 <div class="row">
 <label>نوع تمرین<select id="cat"><option value="focus">تمرکز و دقت</option><option value="read">تندخوانی</option><option value="mem">حافظه</option><option value="math">محاسبهٔ ذهنی</option><option value="logic">منطق</option><option value="vis">ادراک دیداری</option></select></label>
 <label>تمرین<select id="ex"></select></label>
@@ -60,6 +61,7 @@ svg.chart{width:100%;height:90px}
 <div id="stats"><span id="s1"></span><span id="s2"></span></div>
 <div id="board"><div id="rings"></div><div id="center"></div></div>
 <div id="msg" aria-live="polite"></div>
+<details><summary>خواندن متن و درک مطلب</summary><div id="rd"></div></details>
 <details><summary>تحلیل و برنامهٔ من</summary><div id="coach"></div></details>
 <details><summary>پیشرفت این تمرین</summary><div id="prog"></div></details>
 <details><summary>هدف و آموزش</summary><div id="help"></div></details>
@@ -492,6 +494,7 @@ function go(k,l){
  $('cat').value=EX[k].cat;fill();$('ex').value=k;setup(l);
  $('board').scrollIntoView({behavior:'smooth',block:'center'});
 }
+let PLAN=[];
 function coach(){
  const info=Object.keys(CATS).map(c=>{
   const a=data.log.filter(x=>EX[x.k]&&EX[x.k].cat===c).slice(-20),h=a.length>>1;
@@ -515,6 +518,7 @@ function coach(){
  });
  const days={};data.log.forEach(x=>{const d=new Date(x.d).toLocaleDateString('fa-IR',{month:'numeric',day:'numeric'});(days[d]=days[d]||[]).push(x)});
  const last=Object.entries(days).slice(-10);
+ PLAN=plan;
  $('coach').innerHTML='<p><b>برنامهٔ پیشنهادی امروز</b></p>'+
   plan.map((p,j)=>`<p>${CATS[EX[p.k].cat]}: ${EX[p.k].name}، ${names[p.l]}<br><small>${p.why}</small> <button data-j="${j}">شروع</button></p>`).join('')+
   '<p><b>وضعیت مهارت‌ها</b></p>'+info.map(i=>`<div>${CATS[i.c]}${i.m===null?'':'، '+fa(i.m)+'٪'}<div style="height:10px;width:${i.m||0}%;background:${i.m<60?'var(--gold)':'var(--teal)'};border-radius:5px"></div><small>${read(i)}</small></div>`).join('')+
@@ -523,6 +527,50 @@ function coach(){
  $('coach').querySelectorAll('button').forEach(b=>b.onclick=()=>go(plan[b.dataset.j].k,plan[b.dataset.j].l));
 }
 list();
+let session=null;
+const baseFinish=finish;
+finish=function(score,total,...rest){
+ const k=key,s=session;baseFinish(score,total,...rest);
+ if(!s||s.plan[s.i].k!==k){session=null;return}
+ s.res.push(EX[k].name+': '+fa(Math.round(score/total*100))+'٪');s.i++;
+ const done=s.i===s.plan.length;
+ if(done){session=null;$('msg').textContent='تمرین امروز تمام شد. '+s.res.join('، ')}
+ else{$('center').innerHTML='<button class="go">تمرین بعدی</button>';$('center').firstChild.onclick=()=>{go(s.plan[s.i].k,s.plan[s.i].l);intro()}}
+};
+function intro(){$('msg').textContent='تمرین '+fa(session.i+1)+' از '+fa(session.plan.length)+': '+EX[key].name+' (راهنما در «هدف و آموزش»)'}
+$('daily').onclick=()=>{session={plan:[...PLAN],i:0,res:[]};go(PLAN[0].k,PLAN[0].l);intro()};
+const TEXTS=[
+['مریم هر صبح پیش از رفتن به مدرسه به گلدان کنار پنجره آب می‌داد. یک روز دید برگ‌های گل زرد شده‌اند. مادربزرگش گفت آب زیاد هم مانند بی‌آبی به گیاه آسیب می‌زند. مریم از آن روز اول خاک را با انگشت لمس می‌کرد و فقط وقتی خشک بود آب می‌داد. دو هفته بعد، برگ تازه‌ای روی ساقه پیدا شد.',
+ [['برگ‌ها چه رنگی شدند؟','زرد','قهوه‌ای','سفید'],['چه کسی مریم را راهنمایی کرد؟','مادربزرگ','معلم','پدر'],['مریم کی آب می‌داد؟','وقتی خاک خشک بود','هر صبح','هفته‌ای یک بار']]],
+['زنبور عسل وقتی منبع خوبی از گل پیدا می‌کند، به کندو برمی‌گردد و با حرکاتی که به رقص مشهور است دیگران را خبر می‌کند. جهت این رقص، مسیر گل‌ها را نسبت به خورشید نشان می‌دهد و مدت آن با دوری راه ارتباط دارد. به این ترتیب زنبورهای دیگر بدون دنبال کردن راهنما، می‌توانند محل غذا را پیدا کنند. این رفتار نمونه‌ای جالب از ارتباط در جانوران است.',
+ [['زنبور چگونه خبر می‌دهد؟','با رقص','با آواز','با تغییر رنگ'],['جهت رقص نسبت به چیست؟','خورشید','کندو','باد'],['مدت رقص با چه ارتباط دارد؟','دوری راه','تعداد گل‌ها','دمای هوا']]],
+['بسیاری گمان می‌کنند بیدار ماندن در شب امتحان فرصت بیشتری برای یادگیری می‌دهد. اما پژوهش‌ها نشان می‌دهند خواب در تثبیت آموخته‌ها نقش مهمی دارد. مغز هنگام خواب بخشی از تجربه‌های روز را مرور می‌کند و آن‌ها را ماندگارتر می‌سازد. کم‌خوابی همچنین توجه را کاهش می‌دهد و پیدا کردن پاسخ را دشوارتر می‌کند. از این رو، پخش کردن مطالعه در چند روز همراه با خواب کافی معمولاً نتیجهٔ بهتری از فشرده‌خوانی شبانه دارد.',
+ [['خواب چه کمکی می‌کند؟','تثبیت آموخته‌ها','تند شدن دست','بی‌نیازی از مرور'],['کم‌خوابی چه را کاهش می‌دهد؟','توجه','اشتها','قد'],['پیشنهاد متن چیست؟','پخش مطالعه در چند روز','مطالعهٔ شبانه','حذف امتحان']]],
+['قنات یکی از روش‌های کهن رساندن آب زیرزمینی به سطح زمین است که در سرزمین‌های خشک ایران رواج یافت. سازندگان آن چاهی مادر در دامنهٔ بلند حفر می‌کردند و از آنجا تونلی با شیب ملایم تا پایین‌دست می‌کشیدند. آب تنها با نیروی گرانش حرکت می‌کرد و به پمپ نیازی نبود. چون بیشتر مسیر زیر زمین بود، تبخیر بسیار کم می‌شد. چاه‌های میانی نیز برای بیرون آوردن خاک، رساندن هوا و تعمیر تونل به کار می‌رفتند. ماندگاری قنات به نگهداری مداوم و همکاری مردمی وابسته بود که از آب آن بهره می‌بردند.',
+ [['آب با چه نیرویی حرکت می‌کرد؟','گرانش','پمپ','باد'],['چرا تبخیر کم بود؟','مسیر زیرزمینی بود','آب سرد بود','تونل کوتاه بود'],['کدام کاربرد چاه‌های میانی نیست؟','ذخیرهٔ غلات','رساندن هوا','تعمیر تونل']]]];
+data.read=data.read||[];data.un.text=data.un.text||0;
+function reading(level){
+ const l=level??data.un.text,[text,qs]=TEXTS[l],box=$('rd');
+ const hist=data.read.slice(-5).reverse().map(x=>names[x.l]+': '+fa(x.w)+' واژه در دقیقه، درک '+fa(x.c)+' از ۳').join('<br>');
+ box.innerHTML='<p>متن را با سرعتی بخوانید که بفهمید. قبولی: دست‌کم ۲ پاسخ درست.</p><select>'+names.slice(0,data.un.text+1).map((n,i)=>`<option value="${i}">${n}</option>`).join('')+'</select><p><button class="go">نمایش متن</button></p><p><small>'+hist+'</small></p>';
+ const sel=box.querySelector('select');sel.value=l;sel.onchange=()=>reading(+sel.value);
+ box.querySelector('button').onclick=()=>{
+  const t0=Date.now();box.innerHTML=`<p style="font-size:1.15rem;line-height:2.2">${text}</p><button class="go">خواندم</button>`;
+  box.querySelector('button').onclick=()=>{
+   const w=Math.round(text.split(/\s+/).length*60000/Math.max(1000,Date.now()-t0));let i=0,c=0;
+   (function ask(){
+    if(i===3){
+     const reread=data.read.some(x=>x.l===l);
+     data.read.push({l,w,c,d:Date.now()});if(c>=2&&l===data.un.text&&l<3)data.un.text++;save();reading(l);
+     box.insertAdjacentHTML('afterbegin',`<p><b>سرعت: ${fa(w)} واژه در دقیقه، درک: ${fa(c)} از ۳${reread?' (متن تکراری است، سرعت ممکن است بیشتر از واقعیت باشد)':''}</b></p>`);return;
+    }
+    const [q,...a]=qs[i];box.innerHTML=`<p><b>${q}</b></p><div class="ch">${sh(a).map(x=>`<button>${x}</button>`).join('')}</div>`;
+    box.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.textContent===a[0])c++;i++;ask()});
+   })();
+  };
+ };
+}
+reading();
 </script>
 </body>
 </html>
