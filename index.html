@@ -43,6 +43,21 @@ summary{font-weight:800;cursor:pointer}
 svg.chart{width:100%;height:90px}
 .pr{font-size:clamp(18px,5.5vw,28px);font-weight:800;text-align:center;padding:0 16px}
 html[lang=en] #center,html[lang=en] .gr,html[lang=en] #center .pr{direction:ltr}
+body.fx{background:radial-gradient(120% 60% at 50% 0,#8a7cff2b,transparent),var(--bg)}
+body.fx #board{--ink:#eef6ff;--card:#1d3160;--teal:#4fd1c5;--bg:#0e1b33;color:var(--ink);box-shadow:0 14px 34px #0007,inset 0 0 50px #6d5dfc55;background:radial-gradient(1.5px 1.5px at 18% 27%,#fff,transparent 60%),radial-gradient(1px 1px at 72% 16%,#fff,transparent 60%),radial-gradient(1.5px 1.5px at 83% 68%,#fff,transparent 60%),radial-gradient(1px 1px at 31% 79%,#fff,transparent 60%),radial-gradient(1px 1px at 58% 61%,#fff9,transparent 60%),radial-gradient(1px 1px at 9% 56%,#fff,transparent 60%),radial-gradient(circle at 50% 40%,#25397a,#0b1330 75%)}
+body.fx #board.orb::before{content:"";position:absolute;left:45%;top:45%;width:10%;height:10%;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6c9,#f5a524 60%,#c2540a);box-shadow:0 0 30px 10px #f5a52488}
+body.fx .ring{transform:scaleY(.85);border:2px solid #7fdcff;box-shadow:0 0 10px #7fdcff99}
+body.fx .n{border:0;color:#fff;text-shadow:0 1px 2px #000a;background:radial-gradient(circle at 32% 28%,#8ee8ff,#1f7fb8 55%,#0b3560);box-shadow:0 5px 9px #0009}
+body.fx .n[data-r="1"]{background:radial-gradient(circle at 32% 28%,#d9b8ff,#7c4dcc 55%,#2f1a63)}
+body.fx .n[data-r="2"]{background:radial-gradient(circle at 32% 28%,#ffc0a8,#d3563c 55%,#5f1c14)}
+body.fx .n[data-r="3"]{background:radial-gradient(circle at 32% 28%,#b4f5c4,#23945a 55%,#0b4028)}
+body.fx .n.ok{background:#4fd1c5;opacity:.25;box-shadow:none}
+body.fx .n.no{background:#e5484d}
+body.fx .ch button,body.fx .gr button{box-shadow:0 4px 0 #0006}
+body.fx .ch button:active,body.fx .gr button:active,body.fx .go:active{transform:translateY(3px);box-shadow:none}
+body.fx .go{box-shadow:0 5px 0 #a96c0c}
+body.fx details{box-shadow:0 6px 18px #0003}
+.spark{position:fixed;width:9px;height:9px;border-radius:50%;pointer-events:none;z-index:50}
 </style>
 </head>
 <body>
@@ -68,7 +83,8 @@ html[lang=en] #center,html[lang=en] .gr,html[lang=en] #center .pr{direction:ltr}
 <details><summary>تحلیل و برنامهٔ من</summary><div id="coach"></div></details>
 <details><summary>پیشرفت این تمرین</summary><div id="prog"></div></details>
 <details><summary>هدف و آموزش</summary><div id="help"></div></details>
-<p style="text-align:center"><label>🌐 <select id="lang" aria-label="Language" style="display:inline-block;width:auto"></select></label><br><small>v18</small></p>
+<details><summary>🔥 رکورد و پشتیبان</summary><div id="rec"></div></details>
+<p style="text-align:center"><button id="snd" aria-label="صدا"></button> <label>🌐 <select id="lang" aria-label="Language" style="display:inline-block;width:auto"></select></label> <button id="fx"></button><br><small>v23</small></p>
 </main>
 <script>
 const $=i=>document.getElementById(i), fa=n=>Number(n).toLocaleString(LOC,{useGrouping:false});
@@ -123,7 +139,7 @@ function setup(level){
  lockCats();$('help').innerHTML=E.help;const A=adapt(key,+$('lv').value);$('time').value=fa(A.v);$('tl').textContent=E.label+A.note;coach();$('msg').textContent='';idle();progress();
 }
 function idle(){
- $('board').classList.remove('sq');$('rings').innerHTML='';$('s1').textContent='';$('s2').textContent='';
+ $('board').classList.remove('sq','orb');$('rings').innerHTML='';$('s1').textContent='';$('s2').textContent='';
  $('center').innerHTML='<button class="go">شروع</button>';
  $('center').firstChild.onclick=start;
 }
@@ -144,13 +160,13 @@ function orbit(limit){
  const c=L(),total=c.rings.reduce((a,b)=>a+b);
  const nums=[...Array(total)].map((_,i)=>i+1);
  for(let i=total-1;i>0;i--){const j=Math.random()*(i+1)|0;[nums[i],nums[j]]=[nums[j],nums[i]]}
- $('center').innerHTML='';$('rings').innerHTML='';dots=[];
+ $('center').innerHTML='';$('rings').innerHTML='';dots=[];$('board').classList.add('orb');
  let next=1,miss=0,k=0,dir=c.rings.map((_,i)=>c.alt&&i%2?-1:1),ang=c.rings.map(()=>Math.random()*360),lastRev=0;
  c.rings.forEach((count,ri)=>{
   const g=document.createElement('div');g.className='ring';const r=c.r[ri];
   g.style.cssText=`inset:${50-r}%`;$('rings').append(g);
   for(let j=0;j<count;j++){
-   const b=document.createElement('button');b.className='n';const n=nums[k++];b.textContent=fa(n);
+   const b=document.createElement('button');b.className='n';b.dataset.r=ri;const n=nums[k++];b.textContent=fa(n);
    const tap=()=>{
     if(n===next){b.classList.add('ok');next++;show();if(next>total)end()}
     else if(n>next){miss++;b.classList.add('no');setTimeout(()=>b.classList.remove('no'),300)}
@@ -176,7 +192,7 @@ function orbit(limit){
   const dt=Math.max(0,Math.min(.05,(now-prev)/1000));prev=now;left=Math.max(0,limit-(now-t0)/1000);
   if(c.rev&&now-t0-lastRev>c.rev*1000){lastRev=now-t0;const i=Math.random()*dir.length|0;dir[i]*=-1}
   ang=ang.map((a,i)=>a+dir[i]*c.v*dt);
-  dots.forEach(o=>{const a=(ang[o.ri]+o.off)*Math.PI/180;o.b.style.left=50+o.r*Math.cos(a)+'%';o.b.style.top=50+o.r*Math.sin(a)+'%'});
+  dots.forEach(o=>{const a=(ang[o.ri]+o.off)*Math.PI/180;const d=document.body.classList.contains('fx'),y=Math.sin(a);o.b.style.left=50+o.r*Math.cos(a)+'%';o.b.style.top=50+o.r*y*(d?.85:1)+'%';o.b.style.transform=d?`translate(-50%,-50%) scale(${1+.08*y})`:''});
   show();
   if(left<=0)return end();
   raf=requestAnimationFrame(step);
@@ -230,7 +246,8 @@ function stroop(limit){
 }
 function hunt(limit){
  const c=L(),sets=[['مدار','مداد','مراد','مدال','مادر'],['باران','یاران','بازار','باربر','بادام'],['خانه','شانه','دانه','لانه','خامه'],['کتاب','کباب','کتان','کلاب','حباب'],['ساحل','ساحر','ساعل','صاحل','ساحک'],['گلاب','گلاپ','کلاب','گلات','گلاه'],['پرنده','برنده','پرونده','پرنده‌ها','پونده'],['درمان','فرمان','درهان','درمانی','دربان']];
- const [target,...other]=sets[Math.random()*sets.length|0];
+ if(lang==='en')sets.splice(0,sets.length,['house','horse','mouse','hose','home'],['planet','planes','plane','plant','plate'],['quiet','quite','quit','quilt','queen']);
+ const [target,...other]=(lang==='en'?ES:sets)[Math.random()*sets.length|0];
  const w=[...Array(c.cells)].map((_,i)=>i<c.n?target:other[Math.random()*other.length|0]);
  for(let i=w.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[w[i],w[j]]=[w[j],w[i]]}
  let found=0,miss=0;
@@ -333,11 +350,12 @@ function compare(limit){
 function word(ms){
  const c=L(),me=run,sets=[['مدار','مداد','مدال','مادر'],['باران','یاران','بازار','بادام'],['خانه','شانه','دانه','لانه'],['کتاب','کباب','کتان','حباب']];
  const pick=a=>a[Math.random()*a.length|0];let q=0,ok=0;
+ if(lang==='en')sets.splice(0,sets.length,['house','horse','mouse','home'],['planet','plane','plant','plate'],['river','rider','driver','liver']);
  function round(){
   if(me!==run)return;
   if(q===10)return finish(ok,10,ms,ok>=7&&ms<=c.t,fa(ok)+' دور درست از ۱۰.');
   $('s1').textContent='دور '+fa(q+1)+' از ۱۰';$('s2').textContent='درست: '+fa(ok);
-  const set=pick(sets),w=[...Array(c.w)].map(()=>pick(set)),text=w.join(' '),opts=new Set([text]);
+  const set=pick(lang==='en'?ES:sets),w=[...Array(c.w)].map(()=>pick(set)),text=w.join(' '),opts=new Set([text]);
   while(opts.size<4){const v=[...w];v[Math.random()*c.w|0]=pick(set);opts.add(v.join(' '))}
   $('center').innerHTML='<div id="word">+</div>';
   tmo=setTimeout(()=>{$('word').textContent=text;
@@ -493,7 +511,7 @@ life:[
 ['باقی پول','باقی پول را حساب کنید.',l=>{const p=rn(2,8+l*10)*5;return N('خرید '+fa(p)+' هزار، پرداخت '+fa(p<100?100:500)+' هزار. باقی؟',(p<100?100:500)-p)}],
 ['جمع خرید','مبلغ کل را بیابید.',l=>{const n=rn(2,4+l*2),p=rn(3,15+l*10);return N(fa(n)+' عدد، هر کدام '+fa(p)+' هزار. کل؟',n*p)}],
 ['تخفیف','قیمت پس از تخفیف را بیابید.',l=>{const p=rn(2,10+l*5)*20,d=pick([10,20,25,50]);return N('قیمت '+fa(p)+'، تخفیف '+fa(d)+'٪',p-p*d/100)}],
-['مدت زمان','فاصلهٔ دو زمان را به دقیقه بیابید.',l=>{const h=rn(7,18),m=rn(0,5)*5,d=rn(3,10+l*8)*5,e=h*60+m+d,t=x=>ltr(fa(Math.floor(x/60))+':'+(x%60<10?'۰':'')+fa(x%60));return N('از '+t(h*60+m)+' تا '+t(e)+' چند دقیقه؟',d)}],
+['مدت زمان','فاصلهٔ دو زمان را به دقیقه بیابید.',l=>{const h=rn(7,18),m=rn(0,5)*5,d=rn(3,10+l*8)*5,e=h*60+m+d,t=x=>ltr(fa(Math.floor(x/60))+':'+(x%60<10?fa(0):'')+fa(x%60));return N('از '+t(h*60+m)+' تا '+t(e)+' چند دقیقه؟',d)}],
 ['متر و سانتی‌متر','یکا را تبدیل کنید.',l=>{const a=rn(1,4+l*5),b=rn(1,99);return N(fa(a)+' متر و '+fa(b)+' سانتی‌متر = ؟ سانتی‌متر',a*100+b)}],
 ['کیلو و گرم','یکا را تبدیل کنید.',l=>{const a=rn(1,3+l*3),b=rn(1,9)*50;return N(fa(a)+' کیلو و '+fa(b)+' گرم = ؟ گرم',a*1000+b)}],
 ['دُنگ','سهم هر نفر را بیابید.',l=>{const n=rn(2,4+l),s=rn(5,20+l*15);return N(fa(n*s)+' هزار بین '+fa(n)+' نفر',s)}],
@@ -501,11 +519,11 @@ life:[
 ['مسافت','مسافت را بیابید.',l=>{const v=rn(4,8+l*2)*10,t=rn(2,3+l);return N(fa(t)+' ساعت با سرعت '+fa(v)+' کیلومتر در ساعت',v*t)}],
 ['خرید به‌صرفه','بسته‌ای را که قیمت هر عددش کمتر است بزنید.',()=>{const u=rn(3,9),a=rn(2,5),b=a+rn(1,4),f=(n,p)=>fa(n)+' تا '+fa(n*p)+' هزار',c=R(2);return['کدام به‌صرفه‌تر است؟',[c?f(a,u):f(b,u),c?f(b,u+1):f(a,u+1)]]}]],
 code:[
-['حرف به عدد','جای حرف در الفبا را بیابید.',l=>{const i=R(10+l*7);return N('شمارهٔ «'+Al[i]+'» در الفبا؟',i+1)}],
-['عدد به حرف','حرف متناظر را بیابید.',l=>{const i=R(8+l*7);return O('حرف شمارهٔ '+fa(i+1)+'؟',Al[i],Al)}],
+['حرف به عدد','جای حرف در الفبا را بیابید.',l=>{const i=R(Math.min(Al.length,10+l*7));return N('شمارهٔ «'+Al[i]+'» در الفبا؟',i+1)}],
+['عدد به حرف','حرف متناظر را بیابید.',l=>{const i=R(Math.min(Al.length,8+l*7));return O('حرف شمارهٔ '+fa(i+1)+'؟',Al[i],Al)}],
 ['رمز نمادها','با کلید داده‌شده رمز را بخوانید.',l=>{const s=sh(Sy).slice(0,4),h=sh(Al).slice(0,4),q=seq(2+l,()=>R(4)),m=x=>x.map(i=>h[i]).join(' '),good=m(q),o=new Set([good]);while(o.size<4)o.add(m(seq(2+l,()=>R(4))));return[s.map((x,i)=>x+'='+h[i]).join('، ')+'<br>'+q.map(i=>s[i]).join(' '),[...o]]}],
 ['رمز عددی','رقم‌ها را جایگزین حرف‌ها کنید.',l=>{const h=sh(Al).slice(0,4),q=seq(3+Math.min(l,2),()=>R(4)),m=x=>x.map(i=>fa(i+1)).join(''),o=new Set([m(q)]);while(o.size<4)o.add(m(seq(q.length,()=>R(4))));return[h.map((x,i)=>x+'='+fa(i+1)).join('، ')+'<br>'+q.map(i=>h[i]).join(' '),[...o]]}],
-['رمز جابه‌جایی','هر حرف را به حرف بعدی الفبا ببرید.',l=>{const q=seq(2+Math.min(l,2),()=>R(31)),m=d=>q.map(i=>Al[(i+d+32)%32]).join(' ');return[m(0),[m(1),m(2),m(-1),m(3)]]}],
+['رمز جابه‌جایی','هر حرف را به حرف بعدی الفبا ببرید.',l=>{const q=seq(2+Math.min(l,2),()=>R(Al.length-1)),m=d=>q.map(i=>Al[(i+d+Al.length)%Al.length]).join(' ');return[m(0),[m(1),m(2),m(-1),m(3)]]}],
 ['واژهٔ وارونه','واژهٔ اصلی را بیابید.',()=>{const w=pick(Wd);return O([...w].reverse().join(' '),w,Wd)}],
 ['جمع نمادها','ارزش نمادها را جمع بزنید.',l=>{const s=sh(Sy).slice(0,3),v=nums(3,9+l*5),q=seq(2+l,()=>R(3));return N(s.map((x,i)=>x+'='+fa(v[i])).join('، ')+'<br>'+q.map(i=>s[i]).join(' + '),q.reduce((t,i)=>t+v[i],0))}],
 ['فرمان پیکان','↑ یعنی ۲ تا بیشتر و ↓ یعنی ۱ تا کمتر.',l=>{const n=rn(5,20),a=seq(3+l,()=>R(2));return N(fa(n)+' '+ltr(a.map(x=>x?'↑':'↓').join(' ')),a.reduce((t,x)=>t+(x?2:-1),n))}],
@@ -757,16 +775,16 @@ logic:'Adding Sequence:Find the next number;Multiplying Sequence:Find the next n
 vis:'Exact Match:Tap the identical option;Rotate Arrow:Rotate the arrow in your mind;Mirror Image:Pick the image in a vertical mirror;Which Is More:Tap the most frequent symbol;Shape Count:Count the shape;Absent Shape:Tap the shape not shown;Star Position:Remember where the star was;Longest Line:Find the longest line;Symmetry:Tap the symmetric string;Clock Reading:Read the clock',
 lang:'Broken Plurals:Pick the plural;Singulars:Pick the singular;Proverbs:Complete the proverb;Alphabet Order:Which comes first;First Letter:Find a word with the letter;Word Family:Pick the related word;Spelling:Pick the correct spelling;Compound Words:Complete the compound;Word Category:Name the category;Rhymes:Pick a matching ending',
 flex:'Odd or Even:Decide quickly;Changing Rule:🔵 means larger, 🔴 means smaller;Color or Shape:Follow the instruction;True or False:Check the equation;Go or Wait:🟢 go, 🔴 wait; ✋ reverses it;Meaning or Place:Answer the word’s meaning or position;Colored Arrow:🔵 same way, 🔴 opposite;Real Size:Which animal is bigger in real life;How Many:Count the digits, ignore their value;Two Rules:Does the number meet both rules',
-en:'Meaning:Pick the Persian meaning;To English:Pick the English word;Colors:Name the color;Animals:Name the animal;Opposites:Pick the opposite;Plurals:Pick the plural;Numbers:Read the number word;Calendar Words:Pick the meaning;English Spelling:Pick the correct spelling;Gap Letter:Pick the missing letter',
+en:'Meaning:Pick the definition;To English:Pick the word;Colors:Name the usual color;Animals:Name the animal;Opposites:Pick the opposite;Plurals:Pick the plural;Numbers:Read the number word;Calendar Words:Pick the meaning;English Spelling:Pick the correct spelling;Gap Letter:Pick the missing letter',
 life:'Change:Find the change;Shopping Total:Find the total;Discount:Find the final price;Duration:Find the minutes between;Meters:Convert the unit;Kilograms:Convert the unit;Split the Bill:Find each share;Hours to Minutes:Convert to minutes;Distance:Find the distance;Best Deal:Pick the lower unit price',
 code:'Letter to Number:Find its place in the alphabet;Number to Letter:Find the letter;Symbol Code:Decode with the key;Number Code:Swap letters for digits;Letter Shift:Move each letter one forward;Backward Word:Find the original word;Symbol Sum:Add the symbol values;Arrow Commands:↑ adds 2, ↓ subtracts 1;Nth Letter:Find the letter;Two-Step Code:Double, then add',
 know:'Capitals:Pick the capital;Continents:Pick the continent;Organs:Pick the function;Units:Pick the unit;Scientists:Pick the name;Classic Books:Pick the author;Planets:Identify the planet;Chemistry:Pick the symbol;Months:Give the month number;Month Length:Give the number of days'};
 const EN=Object.fromEntries(`پیدا کن: #=Find: #|زمان: #=Time: #|کامل شد=Complete|درست: #=Correct: #|درست: # از #=Correct: # of #|دور # از #=Round # of #|ثبت=Submit|خطا: #.=Errors: #.|# پاسخ درست از #.=# correct of #.|# پاسخ درست از هدف #؛=# correct of target #;|# دور درست از #.=# rounds correct of #.|آفرین!=Well done!|همه در # ثانیه پیدا شد.=All found in # s.|زمان تمام شد: # از #.=Time’s up: # of #.|سطح بعدی باز شد؛=Next level unlocked;|از فهرست «سطح» انتخابش کنید.=choose it in the Level list.|تمرین بعدی=Next exercise|نوبت شما=Your turn|اولی=First|برابر=Equal|دومی=Second|اولی:=First:|دومی:=Second:|بالا=Up|راست=Right|پایین=Down|چپ=Left|قرمز=Red|آبی=Blue|سبز=Green|نارنجی=Orange|بنفش=Purple|صورتی=Pink|دایره=Circle|مربع=Square|رنگ؟=Color?|شکل؟=Shape?|معنی؟=Meaning?|جا؟=Place?|بله=Yes|خیر=No|بزن=Go|صبر=Wait|زوج=Even|فرد=Odd|شنبه=Saturday|یکشنبه=Sunday|دوشنبه=Monday|سه‌شنبه=Tuesday|چهارشنبه=Wednesday|پنجشنبه=Thursday|جمعه=Friday|بزرگ‌ترین؟=Largest?|کوچک‌ترین؟=Smallest?|چند ★؟=How many ★?|از # تا #، کدام نیست؟=From # to #, which is missing?|کدام بود؟=Which was it?|کدام بود=Which was it?|کدام نبود؟=Which was not shown?|وارونه؟=Reversed?|مجموع؟=Sum?|نماد شمارهٔ # از راست؟=Symbol number # from the left?|کدام بیشتر است؟=Which appears most?|کدام نیست؟=Which is missing?|بلندترین خط؟=Longest line?|کدام متقارن است؟=Which is symmetric?|# درجه در جهت ساعت=# degrees clockwise|امروز=Today is|# روز بعد؟=# days later?|ساعت # است. # ساعت بعد؟=It is # o’clock. # hours later?|کدام به‌صرفه‌تر است؟=Which is the better deal?|# تا # هزار=# for # thousand|زوج و بیشتر از #؟=Even and above #?|کدام بزرگ‌تر است؟=Which is bigger?|مورچه=Ant|موش=Mouse|گربه=Cat|گوسفند=Sheep|اسب=Horse|فیل=Elephant`.split('|').map(x=>x.split('=')));
 EN['درست: # | دور #']='Correct: # | Round #';
-const PERSIAN=/^(word|read\d|lang\d|en\d|code[0-57]|logic[489]|mem3|hunt)$/;
+const PERSIAN=/^$/;
 Object.entries(HOW).forEach(([cat,str])=>{
  const ks=Object.keys(EX).filter(k=>EX[k].cat===cat);
- str.split(/;(?=[^;:]+:)/).forEach((x,i)=>{const k=ks[i],c=x.indexOf(':');if(!k)return;EX[k].how=x.slice(c+1);EN[EX[k].name]=x.slice(0,c)+(PERSIAN.test(k)?' (Persian content)':'')});
+ str.split(/;(?=[^;:]+:)/).forEach((x,i)=>{const k=ks[i],c=x.indexOf(':');if(!k)return;EX[k].how=x.slice(c+1);EN[EX[k].name]=x.slice(0,c)});
 });
 const P=`برنامهٔ پیشنهادی امروز=Today's suggested plan|وضعیت مهارت‌ها=Skill status|میانگین امتیاز در روزهای تمرین=Average score by training day|امتیازها پیشرفت شما در همین تمرین‌ها را نشان می‌دهند و سنجش روان‌شناختی نیستند.=Scores show progress in these exercises only; this is not a psychological assessment.|این مهارت هنوز سنجیده نشده=Not measured yet|اخیراً افت داشته=Recently declined|از ضعیف‌ترین مهارت‌های فعلی شماست=One of your weakest skills now|هنوز تمرین نشده است.=Not practised yet.|برای قضاوت، داده هنوز کم است.=Not enough data yet.|نیازمند تقویت=Needs work|رو به تسلط=Improving toward mastery|؛ روند رو به رشد=; rising|؛ افت اخیر، شاید از خستگی یا سخت‌تر شدن سطح=; recent dip, perhaps fatigue or a harder level|؛ روند ثابت=; steady|هنوز نتیجه‌ای برای این سطح ثبت نشده است.=No results for this level yet.|تعداد تمرین:=Sessions:|بهترین امتیاز:=Best score:|میانگین:=Average:|تغییر از اولین تمرین:=Change since first session:|واحد کاهش=points down|واحد افزایش=points up|ثانیه=s|نمایش متن=Show text|نمایش=display|حال امروز:=How are you today?|خواب=Sleep|استرس=Stress|انرژی=Energy|کم=Low|خوب=Good|زیاد=High|خسته=Tired|معمولی=Normal|سرحال=Fresh|برای دیدن الگو دست‌کم ۸ تمرین لازم است؛ تا حالا=At least 8 sessions are needed; so far|تمرین ثبت شده.=sessions recorded.|سبک پاسخ:=Response style:|در این تمرین‌ها سرعت بر دقت غلبه داشته است. کمی آهسته‌تر پاسخ دهید.=Speed outweighed accuracy. Answer a little slower.|دقیق ولی آرام پاسخ داده‌اید. کم‌کم سرعت را بالا ببرید.=Accurate but slow. Build up speed gradually.|سرعت و دقت نسبتاً متعادل بوده است.=Speed and accuracy were fairly balanced.|خستگی:=Fatigue:|خطاها بیشتر در نیمهٔ دوم رخ داده‌اند. جلسه‌های کوتاه‌تر را امتحان کنید.=Errors came mostly in the second half. Try shorter sessions.|خطاها بیشتر در شروع رخ داده‌اند. یک دور گرم‌کردن کمک می‌کند.=Errors came mostly at the start. A warm-up round may help.|خطاها در طول تمرین تقریباً یکنواخت بوده‌اند.=Errors were spread evenly.|ثبات:=Consistency:|نتایج یک تمرین نوسان زیادی داشته‌اند.=Results for the same exercise varied a lot.|نتایج یک تمرین نسبتاً پایدار بوده‌اند.=Results were fairly stable.|ساعت تمرین:=Time of day:|آرامش:=Calm:|خواب:=Sleep:|سرحالی:=Energy:|تفاوت روشنی دیده نمی‌شود.=No clear difference.|امتیاز در =Scores on |صبح تا ظهر=mornings|بعدازظهر و شب=afternoons and nights|روزهای خوش‌خواب=well-rested days|روزهای کم‌خواب=short-sleep days|روزهای آرام=calm days|روزهای پراسترس=stressful days|روزهای سرحال=fresh days|روزهای خسته=tired days| حدود = were about | واحد بالاتر بوده است.= points higher.|این‌ها مشاهدهٔ الگو از داده‌های خود شما هستند، نه تشخیص یا آزمون روان‌شناختی. تفاوت‌ها ممکن است از نوع تمرین هم باشد.=These are patterns in your own data, not a diagnosis or test. Differences may also come from the exercise type.|متن را با سرعتی بخوانید که بفهمید. قبولی: دست‌کم ۲ پاسخ درست.=Read at a pace you can understand. Pass: at least 2 correct answers.|خواندم=Done reading|سرعت:=Speed:|واژه در دقیقه=words per minute|درک:=comprehension:|درک=comprehension|از ۳=of 3| (متن تکراری است، سرعت ممکن است بیشتر از واقعیت باشد)= (repeated text, speed may be inflated)|تمرین امروز تمام شد.=Today's training is complete.|(راهنما در «هدف و آموزش»)=(see Goal and guide)|در منوی مرورگر «افزودن به صفحهٔ اصلی» (Add to Home Screen) را بزنید.=Use “Add to Home Screen” in the browser menu.|مورد از=found of|نادرست؛=Wrong;|عدد=The number was| بود=|خودکار: آسان‌تر=auto: easier|خودکار: سخت‌تر=auto: harder|تمرین=Exercise| از = of |، =, |؛=;|٪=%`.split('|').map(x=>x.split('='));
 const TEXTS_EN=[
@@ -777,8 +795,9 @@ const TEXTS_EN=[
 function translate(force){
  if(lang==='fa'&&force!==true)return;
  const list=LANG[lang][1].split('|'),dict=lang==='en'?{...EN}:{};
+ if(lang!=='fa')dict['🔥 رکورد و پشتیبان']='🔥 Streak and backup';
  KEYS.forEach((k,i)=>{if(list[i])dict[k]=list[i]});
- const one=s=>{const t=s.trim(),nums=t.match(/[0-9۰-۹٠-٩]+/g)||[],v=dict[t.replace(/[0-9۰-۹٠-٩]+/g,'#')];let i=0;return v?s.replace(t,v.replace(/#/g,()=>nums[i++])):s};
+ const RX=/[0-9۰-۹٠-٩]+|(?<=«)[^»]+(?=»)/g,one=s=>{const t=s.trim();if(dict[t])return s.replace(t,dict[t]);const got=t.match(RX)||[],v=dict[t.replace(RX,'#')];let i=0;if(v)return s.replace(t,v.replace(/#/g,()=>got[i++]));return lang==='en'&&!/[آ-ی]/.test(t)?s.replace(/،/g,',').replace(/؟/g,'?'):s};
  const all=lang==='en'?[...P,...Object.entries(EN).filter(([k])=>!k.includes('#')),...KEYS.map((k,i)=>[k,list[i]])].sort((a,b)=>b[0].length-a[0].length):[];
  const exact=Object.fromEntries(all);
  const phrases=s=>exact[s.trim()]?s.replace(s.trim(),exact[s.trim()]):all.reduce((t,[a,b])=>a.length>=4||/^[،؛٪ ]/.test(a)?t.split(a).join(b):t,s);
@@ -796,7 +815,7 @@ function setLang(x){
  lang=x;try{localStorage.setItem('madar-lang',x)}catch(e){}
  LOC={fa:'fa-IR',ur:'fa-IR',ar:'ar-EG'}[x]||'en';
  document.documentElement.lang=x;document.documentElement.dir=['fa','ar','ur'].includes(x)?'rtl':'ltr';
- $('lang').value=x;setup(+$('lv').value);reading();translate(true);
+ $('lang').value=x;words();setup(+$('lv').value);reading();translate(true);
 }
 $('lang').innerHTML=Object.entries(LANG).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
 $('lang').onchange=()=>setLang($('lang').value);
@@ -815,7 +834,119 @@ const gens=KNOW.map(([q,str],i)=>{const all=str.split('|').map(t=>t.split(',').m
 gens.push(()=>{const i=R(12);return O('Which month number is '+MONTHS[i]+'?',String(i+1),seq(12,j=>String(j+1)))},
  ()=>{const i=R(12);return O('Days in '+MONTHS[i]+' (common year)?',String([31,28,31,30,31,30,31,31,30,31,30,31][i]),['28','29','30','31'])});
 gens.forEach((g,i)=>{const e=EX['know'+i],old=e.run;e.run=v=>lang==='en'?quiz(g,0,v):old(v)});
+Object.assign(EN,Object.fromEntries(`خرید # هزار، پرداخت # هزار.=Price #k, paid #k.|باقی؟=Change?|# عدد، هر کدام # هزار.=# items at #k each.|کل؟=Total?|قیمت #، تخفیف #٪=Price #, discount #%|از=From|تا=to|چند دقیقه؟=— how many minutes?|# متر و # سانتی‌متر = ؟ سانتی‌متر=# m # cm = ? cm|# کیلو و # گرم = ؟ گرم=# kg # g = ? g|# هزار بین # نفر=#k split among # people|# ساعت و # دقیقه=# h # min in minutes|# ساعت با سرعت # کیلومتر در ساعت=# hours at # km/h|قانون: ×# سپس +#=Rule: ×# then +#|ورودی #=Input #|# + ؟ = #=# + ? = #|#٪ از #=#% of #|نصفِ #=Half of #|دو برابرِ #=Double #|مربع #=Square of #|میانگین: #، #، #=Average: #, #, #|باقی‌ماندهٔ # بر #=Remainder of # ÷ #|ساعت # است.=It is # o’clock.|# ساعت بعد؟=# hours later?|شمارهٔ «#» در الفبا؟=Position of “#” in the alphabet?|حرف شمارهٔ #؟=Which is letter number #?|حرف #ام «#»=Letter # of “#”|چند حرف؟=How many letters?|«#»: # از #=“#”: # of #`.split('|').map(x=>x.split('='))));
+const FA_AL=[...Al],FA_WD=[...Wd];
+function words(){
+ const en=lang==='en';
+ Al.splice(0,Al.length,...(en?'ABCDEFGHIJKLMNOPQRSTUVWXYZ':FA_AL));
+ Wd.splice(0,Wd.length,...(en?['garden','window','school','river','planet','bridge','silver','forest','candle','market','harbor','island','meadow','pencil','rocket','violin','castle','lantern']:FA_WD));
+}
+const use=(k,g,fl)=>{const e=EX[k],old=e.run;e.run=v=>lang==='en'?quiz(g,fl,v):old(v)};
+const X={
+read0:['angry:furious,tired:weary,pretty:lovely,buy:purchase,show:display,need:require','reluctant:unwilling,abundant:plentiful,fragile:delicate,diligent:hardworking,obsolete:outdated,vivid:bright'],
+read1:['strong:weak,open:closed,clean:dirty,safe:dangerous,cheap:expensive,love:hate','generous:stingy,humble:arrogant,temporary:permanent,rigid:flexible,transparent:opaque,ally:enemy'],
+lang0:['city:cities,knife:knives,tooth:teeth,hero:heroes,woman:women,glass:glasses','thesis:theses,appendix:appendices,larva:larvae,stimulus:stimuli,basis:bases,datum:data'],
+lang1:['buses:bus,lives:life,geese:goose,potatoes:potato,parties:party,shelves:shelf','criteria:criterion,indices:index,nuclei:nucleus,hypotheses:hypothesis,vertebrae:vertebra,algae:alga'],
+lang2:['Easy come easy …:go,No pain no …:gain,Better safe than …:sorry,Time is …:money,Out of sight out of …:mind,Where there is a will there is a …:way','A stitch in time saves …:nine,Too many cooks spoil the …:broth,Still waters run …:deep,Necessity is the mother of …:invention,A rolling stone gathers no …:moss,Fortune favors the …:bold'],
+lang5:['move:movement,hope:hopeful,danger:dangerous,drive:driver,play:playful,dark:darkness','compete:competition,analyze:analysis,apply:application,wide:width,destroy:destruction,maintain:maintenance'],
+logic8:['Hot : cold — Up : ?:down,Cow : calf — Dog : ?:puppy,Doctor : patient — Teacher : ?:student,Finger : hand — Toe : ?:foot,Day : sun — Night : ?:moon,Car : road — Train : ?:rails','Thermometer : heat — Scale : ?:weight,Word : sentence — Brick : ?:wall,Author : book — Composer : ?:symphony,Seed : plant — Egg : ?:chick,Judge : court — Actor : ?:stage,Hunger : food — Thirst : ?:water'],
+en0:['swift:moving fast,weary:very tired,glad:pleased,enormous:extremely large,peculiar:strange,assist:to give help'],
+en1:['a doctor for teeth:dentist,a person who flies planes:pilot,the first meal of the day:breakfast,land with water all around:island,a tool for cutting paper:scissors,a place to see old objects:museum'],
+en2:['butter:yellow-cream,carrot:orange,plum:purple,elephant:grey,chocolate:brown,flamingo:pink'],
+en3:['has a hump:camel,builds dams:beaver,has eight arms:octopus,has a mane and roars:lion,produces honey:bee,sleeps upside down:bat'],
+en6:['thirteen:13,thirty:30,eighteen:18,eighty:80,a dozen:12,a score:20'],
+en7:['century:one hundred years,annual:once a year,weekly:every seven days,millennium:a thousand years,noon:12 in the daytime,yesterday:the day before today'],
+lang7:['fire + ?:place,key + ?:board,news + ?:paper,water + ?:melon,honey + ?:comb,birth + ?:day'],
+lang8:['ruby:gem,oak:tree,copper:metal,canoe:boat,tulip:flower,cello:instrument'],
+lang9:['light:kite,bear:chair,phone:stone,rain:train,goat:boat,king:ring']};
+const pg=(k,q,str)=>{const t=str.split('|').map(a=>a.split(',').map(x=>{const i=x.lastIndexOf(':');return[x.slice(0,i),x.slice(i+1)]}));
+ if(X[k]){const e=X[k].map(a=>a.split(',').map(x=>{const i=x.lastIndexOf(':');return[x.slice(0,i),x.slice(i+1)]}));if(t.length===2)t.splice(0,2,t[0],e[0],t[1],e[1]);else t.push(...e)}
+ const g=l=>{const i=Math.floor(l*t.length/4),list=t[i],id=k+'e'+i;if(!bags[id]||!bags[id].length)bags[id]=sh(list);const p=bags[id].pop();return O(q+'<br><b>'+p[0]+'</b>',p[1],list.map(x=>x[1]))};use(k,g);return g};
+pg('read0','Synonym?','happy:glad,big:large,fast:quick,begin:start,end:finish,smart:clever|brave:courageous,rich:wealthy,silent:quiet,hard:difficult,ancient:old,assist:help');
+const anto=pg('read1','Opposite?','hot:cold,up:down,full:empty,day:night,wet:dry,new:old|accept:refuse,victory:defeat,expand:shrink,scarce:plentiful,early:late,rise:fall');
+use('en4',anto);
+pg('logic8','Complete','Bird : nest — Bee : ?:hive,Hand : glove — Foot : ?:sock,Eye : see — Ear : ?:hear,Fish : water — Bird : ?:air,Pilot : plane — Captain : ?:ship,Teacher : school — Doctor : ?:hospital');
+const plural=pg('lang0','Plural?','cat:cats,box:boxes,baby:babies,leaf:leaves,man:men,bus:buses|mouse:mice,goose:geese,crisis:crises,cactus:cacti,criterion:criteria,ox:oxen');
+use('en5',plural);
+pg('lang1','Singular?','dogs:dog,cities:city,knives:knife,teeth:tooth,feet:foot,children:child|phenomena:phenomenon,analyses:analysis,fungi:fungus,people:person,wolves:wolf,heroes:hero');
+pg('lang2','Complete the proverb','Practice makes …:perfect,Better late than …:never,Actions speak louder than …:words,Look before you …:leap,Haste makes …:waste,Two heads are better than …:one|Birds of a feather flock …:together,Every cloud has a silver …:lining,The pen is mightier than the …:sword,Rome was not built in a …:day,Strike while the iron is …:hot,Absence makes the heart grow …:fonder');
+pg('lang5','Same word family?','act:action,beauty:beautiful,decide:decision,know:knowledge,help:helpful,friend:friendship|science:scientist,create:creative,strong:strength,succeed:success,long:length,poor:poverty');
+use('lang6',MORE.en[8][2]);
+pg('lang7','Make a compound','sun + ?:flower,tooth + ?:brush,rain + ?:bow,foot + ?:ball,book + ?:shelf,butter + ?:fly');
+pg('lang8','Category?','apple:fruit,wolf:animal,sofa:furniture,violin:instrument,hammer:tool,carrot:vegetable');
+pg('lang9','Which rhymes?','cat:hat,moon:spoon,tree:bee,cake:lake,dog:frog,star:car');
+pg('en0','Definition?','huge:very big,tiny:very small,brave:not afraid,silent:without sound,rapid:very fast,ancient:very old');
+pg('en1','Which word?','a place for books:library,a place for sick people:hospital,frozen water:ice,a young dog:puppy,a home for bees:hive,it shows the time:clock');
+pg('en2','What color?','snow:white,coal:black,grass:green,blood:red,clear sky:blue,lemon:yellow');
+pg('en3','Which animal?','has a trunk:elephant,has black and white stripes:zebra,has a very long neck:giraffe,hoots at night:owl,carries a shell:turtle,carries young in a pouch:kangaroo');
+pg('en6','Which number?','seven:7,twelve:12,twenty:20,fifteen:15,fifty:50,nine:9');
+pg('en7','Meaning?','fortnight:two weeks,decade:ten years,century:a hundred years,dawn:daybreak,dusk:nightfall,midnight:12 at night');
+const ABC=['apple','bread','cloud','drum','eagle','flower','grape','house','island','jacket','kettle','lemon','mango','needle','ocean','pencil','river','stone','tiger','violin'];
+use('lang3',()=>{const a=sh(ABC).slice(0,4);return['Which comes first?',[...a].sort()]});
+use('lang4',()=>{const a=sh(ABC).slice(0,4);return['Which starts with “'+a[0][0].toUpperCase()+'”?',a]});
+use('read2',()=>{const w=pick([...Wd,'library','sky','notebook']);return['How many letters?<br>'+w,[0,1,-1,2].map(d=>String(w.length+d))]});
+use('read5',()=>{const [a,b]=sh([['apple','banana','peach','mango'],['horse','cat','lion','wolf'],['table','sofa','bed','desk'],['red','blue','green','yellow']]);return['Which does not belong?',[pick(b),...sh(a).slice(0,3)]]});
+use('read6',()=>{const m=()=>[pick(['Tom','Sara','Mina','Ben']),pick(['read','wrote','bought','brought']),pick(['a book','a letter','a paper','a story'])].join(' '),s=m(),o=new Set([s]);while(o.size<4)o.add(m());return['Which sentence was it?',[...o],s]},1);
+use('logic4',()=>{const [a,b,c]=sh(['Tom','Sara','Mina','Ben']),t=R(2);return[`${a} is taller than ${b}.<br>${b} is taller than ${c}.<br>Who is the ${t?'shortest':'tallest'}?`,[t?c:a,b,t?a:c]]});
+const WEEK=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+use('logic5',l=>{const d=R(7),k=rn(2,6+l*7);return O('Today is '+WEEK[d]+'.<br>'+k+' days later?',WEEK[(d+k)%7],WEEK)});
+const ES=[['PLAN','PLAY','PLAT','PLUM','PLOT'],['HOUSE','HORSE','MOUSE','HOUND','HOIST'],['QUIET','QUITE','QUILT','QUEST','QUIRT'],['FORM','FROM','FARM','FIRM','FOAM']];
+'Definitions,Word Finder,Colors,Baby Animals,Opposites,Plurals,Numbers,Time Words'.split(',').forEach((x,i)=>EN[EX['en'+i].name]=x);
+['Pick the meaning','Pick the matching word','Name the usual color','Name the animal','Pick the opposite','Pick the plural','Read the number word','Pick the meaning'].forEach((x,i)=>EX['en'+i].how=x);
+use('life4',l=>{const a=rn(1,4+l*5),b=rn(1,99);return N(a+' m '+b+' cm = ? cm',a*100+b)});
+use('life5',l=>{const a=rn(1,3+l*3),b=rn(1,9)*50;return N(a+' kg '+b+' g = ? g',a*1000+b)});
+use('vis4',l=>{const x=seq(12+l*6,()=>pick(Sy.slice(0,3+l)));return N('How many '+x[0]+'?<br>'+x.join(' '),x.filter(y=>y===x[0]).length)});
+use('mem7',l=>{const a=sh(Sy).slice(0,2+l),n=nums(a.length),i=R(a.length);return O('Number for '+a[i]+'?',String(n[i]),[...n,...nums(3)].map(String),a.map((x,j)=>x+' '+n[j]).join('<br>'))},1);
 setLang(lang);
+if(document.body){
+ let fx=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ try{const v=localStorage.getItem('madar-fx');if(v)fx=v==='1'}catch(e){}
+ const paint=()=>{document.body.classList.toggle('fx',fx);$('fx').textContent='✨ 3D: '+(fx?'ON':'OFF')};
+ $('fx').onclick=()=>{fx=!fx;try{localStorage.setItem('madar-fx',fx?'1':'0')}catch(e){}paint()};
+ paint();
+ const burst=(el,n,far)=>{if(!fx)return;const q=el.getBoundingClientRect();for(let i=0;i<n;i++){
+  const p=document.createElement('i');p.className='spark';p.style.left=q.left+q.width/2+'px';p.style.top=q.top+q.height/2+'px';p.style.background=['#ffd166','#4fd1c5','#d9b8ff','#ff8a70'][i%4];document.body.append(p);
+  const a=Math.random()*6.28,d=far*(.4+Math.random()*.6);
+  p.animate([{transform:'none',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px) scale(.2)`,opacity:0}],{duration:600,easing:'ease-out'}).onfinish=()=>p.remove()}};
+ const shake=()=>{if(fx)$('board').animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:180})};
+ new MutationObserver(list=>list.forEach(m=>{const c=m.target.classList;if(m.target.tagName!=='BUTTON')return;const old=m.oldValue||'';
+  if(c.contains('ok')&&!/\bok\b/.test(old)&&key==='orbit')burst(m.target,10,45);
+  else if(c.contains('no')&&!/\bno\b/.test(old))shake()})).observe($('board'),{subtree:true,attributes:true,attributeOldValue:true,attributeFilter:['class']});
+ new MutationObserver(()=>{const t=$('msg').textContent;if(t==='درست'||t==='Correct')burst($('board'),8,90);else if(/^(نادرست|Wrong)/.test(t))shake()}).observe($('msg'),{childList:true});
+ const plain=finish;
+ finish=function(...a){const k=key,before=data.un[k];plain(...a);if(data.un[k]>before)burst($('board'),60,220)};
+}
+if(document.body){
+ let snd=true,ac;try{snd=localStorage.getItem('madar-snd')!=='0'}catch(e){}
+ const paint=()=>$('snd').textContent=snd?'🔊':'🔇';
+ $('snd').onclick=()=>{snd=!snd;try{localStorage.setItem('madar-snd',snd?'1':'0')}catch(e){}paint()};paint();
+ document.addEventListener('pointerdown',()=>{try{ac=ac||new AudioContext();ac.resume()}catch(e){}},true);
+ const tone=(f,at=0,d=.1)=>{if(!snd||!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)};
+ new MutationObserver(l=>l.forEach(m=>{const c=m.target.classList,o=m.oldValue||'';if(m.target.tagName!=='BUTTON')return;
+  if(c.contains('ok')&&!/\bok\b/.test(o)&&key==='orbit')tone(880);else if(c.contains('no')&&!/\bno\b/.test(o))tone(180,0,.18)})).observe($('board'),{subtree:true,attributes:true,attributeOldValue:true,attributeFilter:['class']});
+ new MutationObserver(()=>{const t=$('msg').textContent;if(t==='درست'||t==='Correct')tone(880);else if(/^(نادرست|Wrong)/.test(t))tone(180,0,.18)}).observe($('msg'),{childList:true});
+ const T=(f,e)=>lang==='fa'?f:e;
+ function record(){
+  const days=[...new Set([...data.log,...data.read||[]].map(x=>new Date(x.d).setHours(12,0,0,0)))].sort((a,b)=>a-b);
+  let run_=0,best=0,prev=0;days.forEach(d=>{run_=Math.round((d-prev)/864e5)===1?run_+1:1;best=Math.max(best,run_);prev=d});
+  const now=days.length&&Math.round((new Date().setHours(12,0,0,0)-prev)/864e5)<2?run_:0;
+  $('rec').innerHTML=`<p>🔥 ${T('روزهای پیاپی','Day streak')}: ${fa(now)}<br>🏆 ${T('بهترین رکورد','Best streak')}: ${fa(best)}<br>✅ ${T('تمرین‌های ثبت‌شده','Sessions')}: ${fa(data.log.length)}</p><p>${T('برای پشتیبان، کد را بسازید و جایی امن نگه دارید. برای بازیابی، آن را در کادر بچسبانید.','To back up, create the code and keep it safe. To restore, paste it in the box.')}</p><textarea id="bk" rows="3" style="width:100%" dir="ltr"></textarea><div class="row"><button id="bmake">${T('ساخت و کپی کد','Create and copy')}</button><button id="bload">${T('بازیابی','Restore')}</button></div><p id="bmsg"></p>`;
+  $('bmake').onclick=()=>{const t=$('bk');t.value=JSON.stringify(data);t.select();const done=()=>$('bmsg').textContent=T('کپی شد.','Copied.'),no=()=>$('bmsg').textContent=T('متن کادر را دستی کپی کنید.','Copy the text in the box manually.');try{navigator.clipboard.writeText(t.value).then(done,no)}catch(e){no()}};
+  let sure=false;
+  $('bload').onclick=()=>{try{
+    const d=JSON.parse($('bk').value),n=x=>+x||0;
+    if(!Array.isArray(d.log)||!d.un)throw 0;
+    if(!sure){sure=true;$('bmsg').textContent=T('نتایج فعلی جایگزین می‌شوند؛ برای تأیید دوباره «بازیابی» را بزنید.','Current results will be replaced. Tap Restore again to confirm.');return}
+    const un={};for(const k in d.un)if(EX[k]||k==='text')un[k]=Math.min(3,n(d.un[k]));
+    const log=d.log.filter(x=>x&&EX[x.k]).map(x=>{const o={k:x.k};for(const p of ['l','s','v','t','d','e','late','n'])if(x[p]!==undefined)o[p]=n(x[p]);o.l=Math.min(3,o.l||0);return o});
+    Object.assign(data,{un:{...data.un,...un},log,read:(d.read||[]).map(x=>({l:Math.min(3,n(x.l)),w:n(x.w),c:n(x.c),d:n(x.d)})),mood:d.mood||{}});
+    save();location.reload();
+   }catch(e){$('bmsg').textContent=T('کد معتبر نیست.','Invalid code.')}};
+ }
+ const last=finish;finish=function(...a){last(...a);record()};
+ $('lang').addEventListener('change',record);
+ record();
+}
 </script>
 </body>
 </html>
